@@ -1,0 +1,35 @@
+@model AppManagementViewModel
+@{
+    var on = Model.On("SmtpEnabled");
+}
+<div class="grid grid-main-side">
+    <form asp-action="SaveSettings" method="post" class="card" data-dirty-watch>
+        <input type="hidden" name="tab" value="email" />
+        <div class="card-head"><span class="icon-tile tone-success"><i data-lucide="mail"></i></span><h2 class="card-title">Email (SMTP)</h2>
+            <span class="card-action badge has-dot @(on ? "tone-success" : "tone-grey")">@(on ? "Sending on" : "Sending off")</span></div>
+        <div class="card-body">
+            <div class="toggle-row">
+                <div><span class="t-label">Send real emails</span><span class="hint">When off, notifications are only saved in the app (and verification codes show on screen in Development).</span></div>
+                <span class="toggle"><input type="checkbox" name="settings[SmtpEnabled]" value="true" checked="@on" aria-label="Send real emails" /><span class="track"></span></span>
+            </div>
+            <div class="form-grid mt-2">
+                <div class="field"><label class="label" for="SmtpHost">SMTP host</label><input id="SmtpHost" name="settings[SmtpHost]" class="input" value="@Model.S("SmtpHost")" placeholder="smtp.gmail.com" /></div>
+                <div class="field"><label class="label" for="SmtpPort">Port</label><input id="SmtpPort" name="settings[SmtpPort]" class="input mono" value="@Model.S("SmtpPort", "587")" /></div>
+                <div class="field"><label class="label" for="SmtpUser">Username</label><input id="SmtpUser" name="settings[SmtpUser]" class="input" value="@Model.S("SmtpUser")" autocomplete="off" /></div>
+                <div class="field"><label class="label" for="SmtpPassword">Password / app password</label><input id="SmtpPassword" name="settings[SmtpPassword]" type="password" class="input" placeholder="@(string.IsNullOrEmpty(Model.S("SmtpPassword")) ? "" : "•••••••• (saved — leave empty to keep)")" autocomplete="new-password" /></div>
+                <div class="field full"><label class="label" for="SmtpFrom">From address</label><input id="SmtpFrom" name="settings[SmtpFrom]" class="input" value="@Model.S("SmtpFrom")" /></div>
+            </div>
+        </div>
+        <div class="save-bar"><span class="unsaved">Unsaved changes</span><button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save email settings</button></div>
+    </form>
+
+    <form asp-action="SendTestEmail" method="post" class="card">
+        <div class="card-head"><span class="icon-tile tone-info"><i data-lucide="send"></i></span><h2 class="card-title">Send a test email</h2></div>
+        <div class="card-body stack">
+            <p class="small text-2 mb-0">Save the settings first, then send a test to check they work.</p>
+            <div class="field"><label class="label" for="testTo">Send to</label><input id="testTo" name="to" type="email" class="input" placeholder="Your own email" /></div>
+            <button type="submit" class="btn btn-secondary btn-block" disabled="@(!on)"><i data-lucide="send"></i> Send test email</button>
+            @if (!on) { <span class="hint">Turn on “Send real emails” to test.</span> }
+        </div>
+    </form>
+</div>
