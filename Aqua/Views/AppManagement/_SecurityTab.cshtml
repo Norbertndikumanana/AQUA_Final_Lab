@@ -1,0 +1,43 @@
+@model AppManagementViewModel
+<form asp-action="SaveSettings" method="post" class="card" data-dirty-watch>
+    <input type="hidden" name="tab" value="security" />
+    <div class="card-head"><span class="icon-tile tone-danger"><i data-lucide="lock"></i></span><h2 class="card-title">Security</h2></div>
+    <div class="card-body">
+        <div class="toggle-row">
+            <div><span class="t-label">Minimum password length</span><span class="hint">Applies to registration and password changes.</span></div>
+            <div class="radio-group">
+                @foreach (var n in new[] { "8", "10", "12" })
+                {
+                    <label><input type="radio" name="settings[MinPasswordLength]" value="@n" checked="@(Model.S("MinPasswordLength", "8") == n)" /> @n</label>
+                }
+            </div>
+        </div>
+        <div class="toggle-row">
+            <div><span class="t-label">Session length</span><span class="hint">Users are signed out after this time.</span></div>
+            <div class="radio-group">
+                @foreach (var h in new[] { ("1", "1 hour"), ("8", "8 hours"), ("24", "24 hours") })
+                {
+                    <label><input type="radio" name="settings[SessionHours]" value="@h.Item1" checked="@(Model.S("SessionHours", "8") == h.Item1)" /> @h.Item2</label>
+                }
+            </div>
+        </div>
+        <div class="toggle-row">
+            <div><span class="t-label">Lock account after failed sign-ins</span><span class="hint">The account is locked for 15 minutes.</span></div>
+            <div class="radio-group">
+                @foreach (var n in new[] { "3", "5", "10" })
+                {
+                    <label><input type="radio" name="settings[LockoutAttempts]" value="@n" checked="@(Model.S("LockoutAttempts", "5") == n)" /> @n attempts</label>
+                }
+            </div>
+        </div>
+        <div class="toggle-row">
+            <div><span class="t-label">Allow company self-registration</span><span class="hint">When off, only admins can create accounts.</span></div>
+            <span class="toggle"><input type="checkbox" name="settings[AllowRegistration]" value="true" checked="@Model.On("AllowRegistration")" aria-label="Allow self-registration" /><span class="track"></span></span>
+        </div>
+        <div class="toggle-row">
+            <div><span class="t-label">Require email verification</span><span class="hint">New companies must enter a 6-digit code before admin review.</span></div>
+            <span class="toggle"><input type="checkbox" name="settings[RequireEmailVerification]" value="true" checked="@Model.On("RequireEmailVerification")" aria-label="Require email verification" /><span class="track"></span></span>
+        </div>
+    </div>
+    <div class="save-bar"><span class="unsaved">Unsaved changes</span><button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save security settings</button></div>
+</form>
