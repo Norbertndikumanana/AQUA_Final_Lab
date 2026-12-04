@@ -1,0 +1,4 @@
+@model Project
+@inject CurrentUser Me
+@* One colour per status everywhere. The owner sees "Returned" instead of "Rejected". *@
+<span class="badge has-dot tone-@Model.Status.Tone()">@EnumExtensions.LabelFor(Model.Status, Model.OrganizationId == Me.Id)</span>
