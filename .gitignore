@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+*.user
+Aqua/App_Data/uploads/*
+!Aqua/App_Data/uploads/.gitkeep
+Aqua/wwwroot/uploads/branding/*
+!Aqua/wwwroot/uploads/branding/.gitkeep
+Aqua/Controllers/Data/uploads/*
+!Aqua/Controllers/Data/uploads/.gitkeep
