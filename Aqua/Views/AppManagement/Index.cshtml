@@ -1,0 +1,49 @@
+@model AppManagementViewModel
+@inject CurrentUser Me
+@{
+    ViewData["Title"] = "App Management";
+    var tabs = new List<(string Key, string Label, string Icon, string Tone, string Perm)>
+    {
+        ("users", "Users", "users", "accent", Permissions.ManageUsers),
+        ("roles", "Roles", "shield", "purple", Permissions.UpdateRoles),
+        ("branding", "Branding", "image", "info", Permissions.ManageBranding),
+        ("appearance", "Appearance", "palette", "warning", Permissions.ManageBranding),
+        ("security", "Security", "lock", "danger", Permissions.ManageBranding),
+        ("system", "System", "server", "neutral", Permissions.ManageBranding),
+        ("email", "Email", "mail", "success", Permissions.ManageBranding),
+        ("support", "Support", "life-buoy", "info", Permissions.ManageBranding)
+    };
+}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Administration</div>
+        <h1 class="page-title">App Management</h1>
+        <p class="subtitle">Users, roles and permissions, branding and system settings.</p>
+    </div>
+</div>
+
+<nav class="tabs" aria-label="App Management sections">
+    @foreach (var t in tabs.Where(t => Me.Has(t.Perm)))
+    {
+        <a class="tab tone-@t.Tone @(Model.Tab == t.Key ? "active" : "")" asp-action="Index" asp-route-tab="@t.Key" aria-current="@(Model.Tab == t.Key ? "page" : null)">
+            <i data-lucide="@t.Icon"></i> @t.Label
+        </a>
+    }
+</nav>
+
+<div class="page-enter">
+    @{
+        var partialName = Model.Tab switch
+        {
+            "users" => "_UsersTab",
+            "roles" => "_RolesTab",
+            "branding" => "_BrandingTab",
+            "appearance" => "_AppearanceTab",
+            "security" => "_SecurityTab",
+            "system" => "_SystemTab",
+            "email" => "_EmailTab",
+            _ => "_SupportTab"
+        };
+    }
+    <partial name="@partialName" model="Model" />
+</div>
