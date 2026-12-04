@@ -1,0 +1,347 @@
+@model ProjectDetailsViewModel
+@inject CurrentUser Me
+@{
+    var p = Model.Project;
+    var f = Model.Flow;
+    ViewData["Title"] = p.ReferenceNumber;
+
+    var zips = p.Documents.Where(d => d.Kind == DocumentKind.Zip).OrderBy(d => d.UploadedAt).ToList();
+    var docs = p.Documents.Where(d => d.Kind == DocumentKind.Supporting).OrderBy(d => d.UploadedAt).ToList();
+
+    // Stepper: Submitted -> In review -> Decision -> Closed
+    int stage = p.Status switch
+    {
+        ProjectStatus.Draft => 0,
+        ProjectStatus.Submitted => 1,
+        ProjectStatus.InReview => 2,
+        ProjectStatus.Approved or ProjectStatus.Rejected => 3,
+        _ => 4
+    };
+    string Step(int i) => i < stage ? "done" : i == stage ? (p.Status == ProjectStatus.Rejected && i == 3 ? "bad" : "current") : "";
+    var decisionUrlFinal = Url.Action("FinalDecision", new { id = p.Id });
+    var decisionUrlInternal = Url.Action("InternalDecision", new { id = p.Id });
+}
+
+<a class="back-link" asp-action="Index"><i data-lucide="arrow-left" class="ico-16"></i> Back to projects</a>
+
+<!-- Header -->
+<div class="page-header">
+    <div>
+        <div class="eyebrow mono">@p.ReferenceNumber @(p.ReviewCycle > 1 ? $"· review cycle {p.ReviewCycle}" : "")</div>
+        <div class="row wrap" style="gap:12px">
+            <h1 class="page-title">@p.Title</h1>
+            <partial name="_StatusBadge" model="p" />
+        </div>
+        <p class="subtitle">@(p.Organization?.OrganizationName ?? "-")
+            @if (p.SubmittedAt.HasValue) { <span>&middot; submitted <span class="mono">@p.SubmittedAt.Value.ToString("dd MMM yyyy")</span></span> }
+        </p>
+    </div>
+    <div class="page-actions">
+        @if (f.CanEdit)
+        {
+            <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@p.Id"><i data-lucide="pencil"></i> Edit details</a>
+        }
+        @if (f.CanArchive)
+        {
+            <form asp-action="Archive" asp-route-id="@p.Id" method="post"
+                  data-confirm="Archive @p.ReferenceNumber “@p.Title”? Archived projects are read-only forever." data-confirm-title="Archive project" data-confirm-ok="Archive">
+                <button type="submit" class="btn btn-secondary"><i data-lucide="archive"></i> Archive</button>
+            </form>
+        }
+        @if (f.CanDelete)
+        {
+            <a class="btn btn-reject" asp-action="Delete" asp-route-id="@p.Id"><i data-lucide="trash-2"></i> Delete</a>
+        }
+    </div>
+</div>
+
+@if (p.Status == ProjectStatus.Rejected && f.IsOwner)
+{
+    <div class="attention" style="border-color:var(--danger);background:var(--danger-tint)">
+        <span class="icon-tile tone-danger"><i data-lucide="corner-up-left"></i></span>
+        <div class="a-text"><strong style="color:var(--danger)">Returned by the Division Manager.</strong> @p.FinalReason</div>
+    </div>
+}
+
+<div class="grid grid-main-rail">
+    <!-- ===================== MAIN ===================== -->
+    <div class="stack">
+        <div class="card">
+            <div class="card-head"><span class="icon-tile"><i data-lucide="info"></i></span><h2 class="card-title">Details</h2></div>
+            <div class="card-body">
+                <div class="field-tiles">
+                    <div class="field-tile"><span class="label">Category</span><span class="value">@p.Category.DisplayName()</span></div>
+                    <div class="field-tile"><span class="label">Location</span><span class="value">@(string.IsNullOrEmpty(p.District) ? "-" : $"{p.District}, {p.Province}")</span></div>
+                    <div class="field-tile"><span class="label">Sector</span><span class="value">@(string.IsNullOrEmpty(p.Sector) ? "-" : p.Sector)</span></div>
+                    <div class="field-tile"><span class="label">Budget</span><span class="value mono">@(p.Budget.HasValue ? p.Budget.Value.ToString("N0") + " RWF" : "-")</span></div>
+                    <div class="field-tile"><span class="label">Due date</span><span class="value mono @(p.IsOverdue ? "overdue" : "")">@p.DueDate.ToString("dd MMM yyyy")</span></div>
+                    <div class="field-tile"><span class="label">Duration</span><span class="value mono">@(p.DurationMonths.HasValue ? p.DurationMonths + " months" : "-")</span></div>
+                    <div class="field-tile"><span class="label">Submitter</span><span class="value">@(p.Organization?.FullName ?? "-")</span></div>
+                    <div class="field-tile"><span class="label">Reviewers</span><span class="value"><partial name="_ReviewerChips" model="p" /></span></div>
+                    <div class="field-tile"><span class="label">Link</span><span class="value">
+                        @if (!string.IsNullOrEmpty(p.ProjectLink))
+                        {
+                            <a href="@p.ProjectLink" target="_blank" rel="noopener noreferrer"><i data-lucide="external-link" class="ico-16"></i> Open link</a>
+                        }
+                        else { <span class="muted">—</span> }
+                    </span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-head"><span class="icon-tile"><i data-lucide="align-left"></i></span><h2 class="card-title">Description</h2></div>
+            <div class="card-body"><p class="pre-line mb-0">@(string.IsNullOrWhiteSpace(p.Description) ? "No description yet." : p.Description)</p></div>
+        </div>
+
+        <div class="card">
+            <div class="card-head bordered"><span class="icon-tile"><i data-lucide="paperclip"></i></span><h2 class="card-title">Attachments &middot; <span class="mono">@p.Documents.Count</span></h2>
+                @if (f.CanEdit) { <a class="card-action btn btn-ghost btn-sm" asp-action="Edit" asp-route-id="@p.Id"><i data-lucide="upload"></i> Upload</a> }
+            </div>
+            @if (!p.Documents.Any())
+            {
+                <div class="empty"><i data-lucide="file-x"></i><div class="empty-title">No files attached</div>
+                    <div class="empty-hint">@(f.CanEdit ? "Upload a ZIP package or documents from Edit details." : "The company has not uploaded files.")</div></div>
+            }
+            @foreach (var group in new[] { ("ZIP package", zips), ("Supporting documents", docs) })
+            {
+                if (!group.Item2.Any()) { continue; }
+                <div class="card-body" style="padding-bottom:2px"><div class="section-label">@group.Item1</div></div>
+                foreach (var d in group.Item2)
+                {
+                    var icon = UiHelpers.FileIcon(d.FileName);
+                    <div class="list-row">
+                        <span class="file-icon tone-@icon.Tone"><i data-lucide="@icon.Icon"></i></span>
+                        <span class="lr-main">
+                            <span class="lr-title">@d.FileName</span>
+                            <span class="lr-sub"><span class="mono">@UiHelpers.FileSize(d.FileSize)</span> &middot; @System.IO.Path.GetExtension(d.FileName).TrimStart('.').ToUpper()
+                                &middot; @(d.UploadedBy?.FullName ?? "-") &middot; <span class="mono">@d.UploadedAt.ToString("dd MMM yyyy")</span></span>
+                        </span>
+                        <a class="btn btn-secondary btn-sm" asp-action="Download" asp-route-id="@d.Id"><i data-lucide="download"></i> Download</a>
+                        @if (f.CanEdit)
+                        {
+                            <form asp-action="DeleteDocument" asp-route-id="@d.Id" method="post"
+                                  data-confirm="Delete “@d.FileName”?" data-confirm-title="Delete attachment" data-confirm-ok="Delete">
+                                <button type="submit" class="btn btn-ghost btn-sm btn-icon" aria-label="Delete @d.FileName"><i data-lucide="trash-2" class="ico-16"></i></button>
+                            </form>
+                        }
+                    </div>
+                }
+            }
+        </div>
+
+        <!-- Review card: all decisions (internal + final), every cycle -->
+        <div class="card">
+            <div class="card-head bordered"><span class="icon-tile tone-success"><i data-lucide="clipboard-check"></i></span><h2 class="card-title">Review</h2></div>
+            @{
+                var visibleDecisions = f.IsOwner ? Model.AllDecisions.Where(d => d.Level == DecisionLevel.Final).ToList() : Model.AllDecisions;
+            }
+            @if (!visibleDecisions.Any())
+            {
+                <div class="empty"><i data-lucide="clipboard"></i><div class="empty-title">No decisions yet</div>
+                    <div class="empty-hint">@(f.IsOwner ? "The Division Manager's decision will appear here with its reason." : "Internal and final decisions appear here with their written reasons.")</div></div>
+            }
+            else
+            {
+                <div class="card-body timeline">
+                    @foreach (var d in visibleDecisions)
+                    {
+                        <div class="tl-item tone-@(d.Approved ? "success" : "danger")">
+                            <div class="tl-head">
+                                <span><span class="tl-who">@(d.User?.FullName ?? "-")</span>
+                                    <span class="badge tone-@(d.Level == DecisionLevel.Final ? (d.Approved ? "success" : "danger") : "neutral")">@(d.Level == DecisionLevel.Final ? "Final" : "Internal") &middot; @(d.Approved ? "Approved" : "Rejected")</span>
+                                    <span class="small muted">cycle @d.Cycle</span></span>
+                                <span class="tl-date">@d.CreatedAt.ToString("dd MMM yyyy, HH:mm")</span>
+                            </div>
+                            <div class="tl-text">@d.Reason</div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="card">
+            <div class="card-head bordered"><span class="icon-tile"><i data-lucide="history"></i></span><h2 class="card-title">Timeline</h2></div>
+            <partial name="_Timeline" model="Model.Timeline" />
+        </div>
+    </div>
+
+    <!-- ===================== SIDEBAR: the CURRENT step for this user ===================== -->
+    <div class="stack">
+        <div class="card flow-card">
+            <div class="card-head"><span class="icon-tile"><i data-lucide="route"></i></span><h2 class="card-title">Workflow</h2></div>
+            <div class="card-body">
+                <div class="stepper" aria-hidden="true">
+                    <span class="st @Step(1)"></span><span class="st @Step(2)"></span><span class="st @Step(3)"></span><span class="st @Step(4)"></span>
+                </div>
+                <div class="stepper-labels"><span>Submitted</span><span>Review</span><span>Decision</span><span>Closed</span></div>
+
+                <p class="flow-explain mb-0">@f.Explanation</p>
+
+                <div class="flow-actions">
+                    @* owner + DRAFT -> Submit *@
+                    @if (f.CanSubmit)
+                    {
+                        <form asp-action="Submit" asp-route-id="@p.Id" method="post">
+                            <button type="submit" class="btn btn-primary btn-block"><i data-lucide="send"></i> Submit for review</button>
+                        </form>
+                    }
+
+                    @* owner + REJECTED -> Resubmit with revisions *@
+                    @if (f.CanResubmit)
+                    {
+                        <button type="button" class="btn btn-primary btn-block" data-modal-open="resubmitDialog"><i data-lucide="refresh-cw"></i> Resubmit with revisions</button>
+                    }
+
+                    @* DM + SUBMITTED + no mode -> Review personally / Assign reviewers *@
+                    @if (f.CanChooseIntake)
+                    {
+                        <form asp-action="ReviewPersonally" asp-route-id="@p.Id" method="post"
+                              data-confirm="Review @p.ReferenceNumber personally? You will give the final decision without reviewers." data-confirm-title="Review personally" data-confirm-ok="Review personally" data-confirm-reversible>
+                            <button type="submit" class="btn btn-secondary btn-block"><i data-lucide="user"></i> Review personally</button>
+                        </form>
+                    }
+                    @if (f.CanAssign)
+                    {
+                        <button type="button" class="btn btn-assign btn-block" data-modal-open="assignDialog" data-fill-id="@p.Id" data-fill-ref="@p.ReferenceNumber"
+                                data-current="@string.Join(",", p.Reviewers.Select(r => r.ReviewerId))">
+                            <i data-lucide="user-plus"></i> @(f.CanChooseIntake ? "Assign reviewers" : p.Reviewers.Any() ? "Replace reviewers" : "Assign reviewer")
+                        </button>
+                    }
+
+                    @* assigned reviewer + IN_REVIEW + not decided -> internal Approve / Reject *@
+                    @if (f.CanInternalDecide)
+                    {
+                        <div class="grid grid-2" style="gap:8px">
+                            <button type="button" class="btn btn-reject" data-modal-open="decisionDialog" data-decision-url="@decisionUrlInternal"
+                                    data-fill-decision="reject" data-fill-level="Internal decision" data-fill-ref="@p.ReferenceNumber"><i data-lucide="x"></i> Reject</button>
+                            <button type="button" class="btn btn-approve" data-modal-open="decisionDialog" data-decision-url="@decisionUrlInternal"
+                                    data-fill-decision="approve" data-fill-level="Internal decision" data-fill-ref="@p.ReferenceNumber"><i data-lucide="check"></i> Approve</button>
+                        </div>
+                        <p class="hint mb-0">Internal only: the Division Manager makes the final call.</p>
+                    }
+                    else if (f.HasDecidedInternally)
+                    {
+                        <span class="decided-chip tone-@(f.MyInternalApproved == true ? "success" : "danger")" style="justify-content:center">
+                            <i data-lucide="@(f.MyInternalApproved == true ? "check" : "x")"></i> You @(f.MyInternalApproved == true ? "approved" : "rejected") internally
+                        </span>
+                    }
+
+                    @* DM + internal decision exists (or REVIEW mode) -> Final Approval / Reject *@
+                    @if (f.CanFinalApprove || f.CanFinalReject)
+                    {
+                        <template id="reasons-@p.Id">
+                            @foreach (var d in Model.CycleDecisions)
+                            {
+                                <div class="mb-2 tone-@(d.Approved ? "success" : "danger")">
+                                    <span class="decided-chip">@(d.User?.FullName ?? "Reviewer") @(d.Approved ? "approved" : "rejected") internally</span>
+                                    <p class="reason-quote">“@d.Reason”</p>
+                                </div>
+                            }
+                        </template>
+                        <div class="section-label mt-1">Final decision</div>
+                        if (f.CanFinalApprove)
+                        {
+                            <button type="button" class="btn btn-final btn-block" data-modal-open="decisionDialog" data-decision-url="@decisionUrlFinal"
+                                    data-fill-decision="approve" data-fill-level="Final decision" data-fill-ref="@p.ReferenceNumber" data-reasons="reasons-@p.Id"><i data-lucide="check"></i> Final Approval</button>
+                        }
+                        if (f.CanFinalReject)
+                        {
+                            <button type="button" class="btn btn-reject btn-block" data-modal-open="decisionDialog" data-decision-url="@decisionUrlFinal"
+                                    data-fill-decision="reject" data-fill-level="Final decision" data-fill-ref="@p.ReferenceNumber" data-reasons="reasons-@p.Id"><i data-lucide="x"></i> Reject</button>
+                        }
+                    }
+                    else if (Me.Has(Permissions.FinalDecision) && !f.IsOwner && p.Status == ProjectStatus.InReview && p.Mode == ReviewMode.Assign)
+                    {
+                        <p class="hint mb-0"><i data-lucide="hourglass" class="ico-16" style="vertical-align:-3px"></i> Final decision unlocks once a reviewer has decided internally.</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (Model.CycleDecisions.Any() && !f.IsOwner)
+        {
+            <div class="card">
+                <div class="card-head"><span class="icon-tile tone-info"><i data-lucide="users"></i></span><h2 class="card-title">This cycle's reviewers</h2></div>
+                <div class="card-body">
+                    @foreach (var d in Model.CycleDecisions)
+                    {
+                        <div class="mb-2 tone-@(d.Approved ? "success" : "danger")">
+                            <span class="decided-chip"><i data-lucide="@(d.Approved ? "check" : "x")"></i> @(d.User?.FullName ?? "Reviewer") @(d.Approved ? "approved" : "rejected") internally</span>
+                            <p class="reason-quote">“@d.Reason”</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (f.CanSeeNotes)
+        {
+            <div class="card">
+                <div class="card-head bordered"><span class="icon-tile tone-purple"><i data-lucide="sticky-note"></i></span><h2 class="card-title">Internal notes</h2>
+                    <span class="card-action small muted">Not visible to the company</span></div>
+                @if (!p.Notes.Any())
+                {
+                    <div class="empty" style="padding:20px"><div class="empty-hint">No notes yet.</div></div>
+                }
+                else
+                {
+                    <div class="card-body timeline">
+                        @foreach (var n in p.Notes.OrderByDescending(n => n.CreatedAt))
+                        {
+                            <div class="tl-item tone-purple">
+                                <div class="tl-head"><span class="tl-who">@(n.User?.FullName ?? "-")</span><span class="tl-date">@n.CreatedAt.ToString("dd MMM, HH:mm")</span></div>
+                                <div class="tl-text">@n.Text</div>
+                            </div>
+                        }
+                    </div>
+                }
+                @if (f.CanAddNote)
+                {
+                    <form asp-action="AddNote" asp-route-id="@p.Id" method="post" class="card-body" style="border-top:1px solid var(--border)">
+                        <label class="label" for="noteText">Add a note</label>
+                        <textarea id="noteText" name="text" class="textarea mt-1" rows="3" maxlength="1000" required></textarea>
+                        <button type="submit" class="btn btn-secondary btn-block mt-1"><i data-lucide="sticky-note"></i> Add note</button>
+                    </form>
+                }
+            </div>
+        }
+
+        @if (f.IsOwner && p.Status != ProjectStatus.Draft)
+        {
+            <a class="btn btn-secondary btn-block" asp-controller="Messages" asp-action="Index"><i data-lucide="mail"></i> Message the Division Manager</a>
+        }
+    </div>
+</div>
+
+@* ===== Modals ===== *@
+@if (f.CanAssign)
+{
+    <partial name="_AssignModal" model="Model.Reviewers" />
+}
+@if (f.CanInternalDecide || f.CanFinalApprove || f.CanFinalReject)
+{
+    <partial name="_DecisionModal" />
+}
+@if (f.CanResubmit)
+{
+    <dialog class="modal" id="resubmitDialog" aria-labelledby="resubmitTitle">
+        <form asp-action="Resubmit" asp-route-id="@p.Id" method="post">
+            <div class="modal-head">
+                <span class="icon-tile"><i data-lucide="refresh-cw"></i></span>
+                <h2 class="modal-title" id="resubmitTitle">Resubmit with revisions</h2>
+            </div>
+            <div class="modal-body">
+                <p class="small text-2">Make your changes with <a asp-action="Edit" asp-route-id="@p.Id">Edit details</a> first. Resubmitting starts a new review cycle; the previous history is kept.</p>
+                <div class="field">
+                    <label class="label" for="resubmitNote">What did you revise? <span class="req">*</span></label>
+                    <textarea id="resubmitNote" name="note" class="textarea" rows="4" maxlength="1000" required></textarea>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary"><i data-lucide="send"></i> Resubmit</button>
+            </div>
+        </form>
+    </dialog>
+}
