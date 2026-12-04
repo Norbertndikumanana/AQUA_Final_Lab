@@ -1,0 +1,19 @@
+@model UserFormViewModel
+@{
+    ViewData["Title"] = "Edit user";
+}
+<div class="narrow">
+    <a class="back-link" asp-controller="AppManagement" asp-action="Index" asp-route-tab="users"><i data-lucide="arrow-left" class="ico-16"></i> Back to users</a>
+    <div class="page-header">
+        <div><div class="eyebrow">App Management</div><h1 class="page-title">Edit user</h1><p class="subtitle">@Model.Email</p></div>
+    </div>
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="card">
+        <input type="hidden" asp-for="Id" />
+        <partial name="_UserForm" model="Model" />
+        <div class="sticky-actions">
+            <a asp-controller="AppManagement" asp-action="Index" asp-route-tab="users" class="btn btn-ghost">Cancel</a>
+            <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save changes</button>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
