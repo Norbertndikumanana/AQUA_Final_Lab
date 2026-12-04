@@ -1,0 +1,49 @@
+@model AppManagementViewModel
+@{
+    var slots = new List<(string Slot, string Key, string Label, string Hint)>
+    {
+        ("hero", "HeroImage", "Landing page image", "Shown in the card on the right of the landing page."),
+        ("auth", "AuthImage", "Sign-in background", "Shown behind the ocean panel on Sign in and Register.")
+    };
+}
+<div class="stack">
+    <form asp-action="SaveSettings" method="post" class="card" data-dirty-watch>
+        <input type="hidden" name="tab" value="branding" />
+        <div class="card-head"><span class="icon-tile tone-info"><i data-lucide="type"></i></span><h2 class="card-title">Names</h2></div>
+        <div class="card-body form-grid">
+            <div class="field"><label class="label" for="BoardName">Board name</label><input id="BoardName" name="settings[BoardName]" class="input" value="@Model.S("BoardName")" /><span class="hint">Landing headline eyebrow and footer.</span></div>
+            <div class="field"><label class="label" for="SystemName">System name</label><input id="SystemName" name="settings[SystemName]" class="input" value="@Model.S("SystemName")" /><span class="hint">Sender name on emails.</span></div>
+        </div>
+        <div class="save-bar"><span class="unsaved">Unsaved changes</span><button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save</button></div>
+    </form>
+
+    <div class="card">
+        <div class="card-head"><span class="icon-tile tone-info"><i data-lucide="image"></i></span><h2 class="card-title">Images</h2>
+            <span class="card-action small muted">JPG, PNG or WEBP &middot; max 3 MB &middot; one image per slot</span></div>
+        <div class="card-body">
+            @foreach (var s in slots)
+            {
+                var url = Model.S(s.Key);
+                <div class="image-slot">
+                    <div class="image-preview" style="@(string.IsNullOrEmpty(url) ? "" : $"background-image:url('{url}')")">@(string.IsNullOrEmpty(url) ? "Default water gradient" : "")</div>
+                    <div>
+                        <div style="font-weight:700">@s.Label</div>
+                        <p class="small text-2">@s.Hint</p>
+                        <form asp-action="UploadImage" method="post" enctype="multipart/form-data" class="row wrap">
+                            <input type="hidden" name="slot" value="@s.Slot" />
+                            <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" class="input" style="max-width:300px;padding-top:7px" required />
+                            <button type="submit" class="btn btn-secondary"><i data-lucide="upload"></i> @(string.IsNullOrEmpty(url) ? "Upload" : "Replace")</button>
+                        </form>
+                        @if (!string.IsNullOrEmpty(url))
+                        {
+                            <form asp-action="RemoveImage" method="post" class="mt-1" data-confirm="Remove the @s.Label.ToLower()?" data-confirm-title="Remove image" data-confirm-ok="Remove">
+                                <input type="hidden" name="slot" value="@s.Slot" />
+                                <button type="submit" class="link-btn" style="color:var(--danger)">Remove image</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
