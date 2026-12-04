@@ -1,0 +1,60 @@
+@model AppManagementViewModel
+@{
+    var accent = Model.S("AccentColor", "#005baa");
+    var presets = new List<(string Name, string Color)> { ("Board blue", "#005baa"), ("Lake teal", "#0f9e8c"), ("Forest", "#3b8f1f"), ("Navy", "#0d3b66"), ("Slate", "#556070") };
+    var logo = Model.S("LogoImage");
+}
+<div class="stack">
+    <form asp-action="SaveSettings" method="post" class="card" data-dirty-watch>
+        <input type="hidden" name="tab" value="appearance" />
+        <div class="card-head"><span class="icon-tile tone-warning"><i data-lucide="palette"></i></span><h2 class="card-title">Theme colour</h2></div>
+        <div class="card-body">
+            <div class="swatches mb-2" role="group" aria-label="Colour presets">
+                @foreach (var p in presets)
+                {
+                    <button type="button" class="swatch-btn @(p.Color == accent ? "active" : "")" data-color="@p.Color" style="background:@p.Color" title="@p.Name" aria-label="@p.Name"></button>
+                }
+            </div>
+            <div class="row wrap">
+                <input type="color" class="input" style="width:60px;padding:4px" value="@accent" data-color-input aria-label="Pick a colour" />
+                <input type="text" name="settings[AccentColor]" class="input mono" style="width:140px" value="@accent" data-color-hex aria-label="Hex colour" />
+                <span class="row small text-2">Preview:
+                    <span class="btn btn-sm" data-preview-accent style="background:@accent;color:#fff">Primary button</span>
+                    <span class="badge" data-preview-accent style="background:@accent;color:#fff">Active</span>
+                </span>
+            </div>
+            <p class="hint mt-1">Used for links, primary buttons and active items. Status colours never change.</p>
+
+            <div class="toggle-row mt-2">
+                <div><span class="t-label">Density</span><span class="hint">Compact shows more rows on screen.</span></div>
+                <div class="radio-group">
+                    <label><input type="radio" name="settings[Density]" value="comfortable" checked="@(Model.S("Density", "comfortable") == "comfortable")" /> Comfortable</label>
+                    <label><input type="radio" name="settings[Density]" value="compact" checked="@(Model.S("Density") == "compact")" /> Compact</label>
+                </div>
+            </div>
+        </div>
+        <div class="save-bar"><span class="unsaved">Unsaved changes</span><button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save appearance</button></div>
+    </form>
+
+    <div class="card">
+        <div class="card-head"><span class="icon-tile tone-warning"><i data-lucide="badge"></i></span><h2 class="card-title">Logo</h2>
+            <span class="card-action small muted">Square image &middot; max 3 MB</span></div>
+        <div class="card-body image-slot" style="border:0">
+            <div class="image-preview" style="width:96px;height:96px;@(string.IsNullOrEmpty(logo) ? "" : $"background:#fff url('{logo}') center/cover")">@(string.IsNullOrEmpty(logo) ? "Default" : "")</div>
+            <div>
+                <form asp-action="UploadImage" method="post" enctype="multipart/form-data" class="row wrap">
+                    <input type="hidden" name="slot" value="logo" />
+                    <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" class="input" style="max-width:300px;padding-top:7px" required />
+                    <button type="submit" class="btn btn-secondary"><i data-lucide="upload"></i> @(string.IsNullOrEmpty(logo) ? "Upload" : "Replace")</button>
+                </form>
+                @if (!string.IsNullOrEmpty(logo))
+                {
+                    <form asp-action="RemoveImage" method="post" class="mt-1" data-confirm="Remove the logo?" data-confirm-title="Remove logo" data-confirm-ok="Remove">
+                        <input type="hidden" name="slot" value="logo" />
+                        <button type="submit" class="link-btn" style="color:var(--danger)">Remove logo</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
