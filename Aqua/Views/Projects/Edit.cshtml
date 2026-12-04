@@ -1,0 +1,64 @@
+@model ProjectFormViewModel
+@{
+    ViewData["Title"] = "Edit " + Model.ReferenceNumber;
+}
+<div class="narrow">
+    <a class="back-link" asp-action="Details" asp-route-id="@Model.Id"><i data-lucide="arrow-left" class="ico-16"></i> Back to project</a>
+    <div class="page-header">
+        <div>
+            <div class="eyebrow mono">@Model.ReferenceNumber &middot; @Model.Status.DisplayName()</div>
+            <h1 class="page-title">Edit project</h1>
+            <p class="subtitle">
+                @(Model.Status == ProjectStatus.Rejected ? "Make your revisions, then resubmit. A new review cycle starts."
+                  : Model.Status == ProjectStatus.Submitted ? "You can still edit until the review starts."
+                  : "Complete the draft and submit it when ready.")
+            </p>
+        </div>
+    </div>
+
+    <div class="stack">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="card" novalidate>
+            <input type="hidden" asp-for="Id" />
+            <partial name="_ProjectForm" model="Model" />
+            <div class="sticky-actions">
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-ghost">Cancel</a>
+                <span class="spacer"></span>
+                @if (Model.Status == ProjectStatus.Draft)
+                {
+                    <button type="submit" name="Intent" value="draft" class="btn btn-secondary"><i data-lucide="save"></i> Save Draft</button>
+                    <button type="submit" name="Intent" value="submit" class="btn btn-primary"><i data-lucide="send"></i> Submit</button>
+                }
+                else if (Model.Status == ProjectStatus.Rejected)
+                {
+                    <button type="submit" name="Intent" value="save" class="btn btn-secondary"><i data-lucide="save"></i> Save</button>
+                    <button type="submit" name="Intent" value="resubmit" class="btn btn-primary"><i data-lucide="refresh-cw"></i> Save &amp; resubmit</button>
+                }
+                else
+                {
+                    <button type="submit" name="Intent" value="save" class="btn btn-primary"><i data-lucide="save"></i> Save changes</button>
+                }
+            </div>
+        </form>
+
+        <div class="card">
+            <div class="card-head bordered"><span class="icon-tile"><i data-lucide="paperclip"></i></span><h2 class="card-title">Attachments &middot; <span class="mono">@Model.ExistingDocuments.Count</span></h2></div>
+            @if (!Model.ExistingDocuments.Any())
+            {
+                <div class="empty"><i data-lucide="file-x"></i><div class="empty-title">No files yet</div><div class="empty-hint">Upload a ZIP package or documents in the form above.</div></div>
+            }
+            @foreach (var d in Model.ExistingDocuments)
+            {
+                var icon = UiHelpers.FileIcon(d.FileName);
+                <div class="list-row">
+                    <span class="file-icon tone-@icon.Tone"><i data-lucide="@icon.Icon"></i></span>
+                    <span class="lr-main"><span class="lr-title">@d.FileName</span><span class="lr-sub">@d.Kind.DisplayName() &middot; <span class="mono">@UiHelpers.FileSize(d.FileSize)</span></span></span>
+                    <a class="btn btn-ghost btn-sm" asp-action="Download" asp-route-id="@d.Id"><i data-lucide="download"></i></a>
+                    <form asp-action="DeleteDocument" asp-route-id="@d.Id" method="post"
+                          data-confirm="Delete “@d.FileName”?" data-confirm-title="Delete attachment" data-confirm-ok="Delete">
+                        <button type="submit" class="btn btn-ghost btn-sm btn-icon" aria-label="Delete @d.FileName"><i data-lucide="trash-2" class="ico-16"></i></button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+</div>
