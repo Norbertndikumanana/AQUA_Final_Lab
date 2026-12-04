@@ -1,0 +1,69 @@
+@{
+    ViewData["Title"] = "Assign Reviewer";
+    var candidates = ViewBag.Candidates as List<Project> ?? new List<Project>();
+    var selected = ViewBag.Selected as Project;
+    var reviewers = ViewBag.Reviewers as List<User> ?? new List<User>();
+    var current = selected?.Reviewers.Select(r => r.ReviewerId).ToList() ?? new List<int>();
+}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Docket flow</div>
+        <h1 class="page-title">Assign Reviewer</h1>
+        <p class="subtitle">1. Pick a project &rarr; 2. Pick one or two reviewers &rarr; 3. Confirm.</p>
+    </div>
+</div>
+
+<div class="grid grid-main-side">
+    <!-- Step 1 -->
+    <div class="card">
+        <div class="card-head bordered"><span class="icon-tile"><span class="mono" style="font-size:12px">1</span></span><h2 class="card-title">Pick a project</h2>
+            <span class="count-pill">@candidates.Count</span></div>
+        @if (!candidates.Any())
+        {
+            <div class="empty"><i data-lucide="inbox"></i><div class="empty-title">Nothing to assign</div><div class="empty-hint">Submitted projects waiting for intake, and projects in ASSIGN review, appear here.</div></div>
+        }
+        @foreach (var p in candidates)
+        {
+            <a class="list-row @(selected?.Id == p.Id ? "is-selected" : "")" asp-action="AssignDocket" asp-route-projectId="@p.Id"
+               style="@(selected?.Id == p.Id ? "background:var(--accent-tint)" : "")">
+                <code>@p.ReferenceNumber</code>
+                <span class="lr-main"><span class="lr-title">@p.Title</span>
+                    <span class="lr-sub">@(p.Organization?.OrganizationName ?? "-") &middot; @(p.Mode == null ? "Needs intake choice" : "In review")</span></span>
+                <partial name="_ReviewerChips" model="p" />
+                <i data-lucide="chevron-right" class="ico-16"></i>
+            </a>
+        }
+    </div>
+
+    <!-- Steps 2 + 3 -->
+    <div class="card">
+        <div class="card-head bordered"><span class="icon-tile tone-info"><span class="mono" style="font-size:12px">2</span></span><h2 class="card-title">Pick reviewers &amp; confirm</h2></div>
+        @if (selected == null)
+        {
+            <div class="empty"><i data-lucide="mouse-pointer-click"></i><div class="empty-title">Choose a project first</div><div class="empty-hint">Select a project on the left.</div></div>
+        }
+        else
+        {
+            <form asp-action="Assign" asp-route-id="@selected.Id" method="post" class="card-body"
+                  data-confirm="Assign the selected reviewer(s) to @selected.ReferenceNumber “@selected.Title”?" data-confirm-title="Confirm assignment" data-confirm-ok="Assign" data-confirm-reversible>
+                <input type="hidden" name="returnUrl" value="@Url.Action("AssignDocket")" />
+                <p class="small text-2"><strong>@selected.ReferenceNumber</strong> &middot; @selected.Title</p>
+                <input type="search" class="input mb-2" placeholder="Search reviewers…" data-picker-search aria-label="Search reviewers" />
+                <div class="picker" data-picker data-max="2">
+                    @foreach (var r in reviewers)
+                    {
+                        var isCurrent = current.Contains(r.Id);
+                        <label class="picker-item @(isCurrent ? "is-current" : "")" data-picker-item data-name="@r.FullName.ToLower() @r.Email.ToLower()">
+                            <input type="checkbox" name="reviewerIds" value="@r.Id" checked="@isCurrent" />
+                            <span class="avatar sm">@UiHelpers.Initials(r.FullName)</span>
+                            <span class="p-main"><span style="font-weight:600">@r.FullName</span><span class="p-sub" style="display:block">@r.Email</span></span>
+                            @if (isCurrent) { <span class="badge tone-info">Current</span> }
+                        </label>
+                    }
+                </div>
+                <p class="hint mt-1" data-picker-count>0 of 2 selected</p>
+                <button type="submit" class="btn btn-assign btn-block" data-picker-submit disabled><i data-lucide="user-check"></i> Confirm assignment</button>
+            </form>
+        }
+    </div>
+</div>
