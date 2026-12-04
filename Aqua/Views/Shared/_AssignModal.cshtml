@@ -1,0 +1,40 @@
+@model List<User>
+@*
+    Assign reviewer modal (1 or 2 reviewers, searchable, shows current assignees).
+    Open with: data-modal-open="assignDialog" data-fill-id="5" data-fill-ref="P-5" data-current="3,7"
+*@
+<dialog class="modal" id="assignDialog" aria-labelledby="assignTitle">
+    <form asp-controller="Projects" asp-action="Assign" method="post" data-assign-form>
+        <input type="hidden" name="id" data-fill="id" />
+        <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+        <div class="modal-head">
+            <span class="icon-tile tone-info"><i data-lucide="user-check"></i></span>
+            <h2 class="modal-title" id="assignTitle">Assign reviewers &middot; <span class="mono" data-fill="ref"></span></h2>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm modal-close" data-modal-close aria-label="Close"><i data-lucide="x" class="ico-16"></i></button>
+        </div>
+        <div class="modal-body">
+            <p class="small text-2">Choose <strong>one or two</strong> reviewers. They will write an internal decision; you keep the final call.</p>
+            <input type="search" class="input mb-2" placeholder="Search reviewers…" data-picker-search aria-label="Search reviewers" />
+            <div class="picker" data-picker data-max="2">
+                @foreach (var r in Model)
+                {
+                    <label class="picker-item" data-picker-item data-name="@r.FullName.ToLower() @r.Email.ToLower()">
+                        <input type="checkbox" name="reviewerIds" value="@r.Id" />
+                        <span class="avatar sm">@UiHelpers.Initials(r.FullName)</span>
+                        <span class="p-main"><span style="font-weight:600">@r.FullName</span><span class="p-sub" style="display:block">@r.Email</span></span>
+                        <span class="badge tone-info" data-current-badge hidden>Current</span>
+                    </label>
+                }
+                @if (!Model.Any())
+                {
+                    <div class="empty"><div class="empty-title">No reviewers available</div><div class="empty-hint">Create a user with the Reviewer role first.</div></div>
+                }
+            </div>
+            <p class="hint mt-1 mb-0" data-picker-count>0 of 2 selected</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+            <button type="submit" class="btn btn-assign" data-picker-submit disabled><i data-lucide="user-check"></i> Confirm assignment</button>
+        </div>
+    </form>
+</dialog>
