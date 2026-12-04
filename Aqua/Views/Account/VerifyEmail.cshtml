@@ -1,0 +1,31 @@
+@model CodeViewModel
+@{
+    ViewData["Title"] = "Check your email";
+    Layout = "_PublicLayout";
+}
+<div class="status-page page-enter">
+    <div class="card status-card" style="max-width:440px">
+        <span class="icon-tile tone-info"><i data-lucide="mail-check"></i></span>
+        <h1>Check your email</h1>
+        <p>We sent a 6-digit code to <strong>@Model.Email</strong>. Enter it below to verify your account.</p>
+
+        @if (!string.IsNullOrEmpty(Model.DevCode))
+        {
+            <div class="dev-hint">Development mode, email is off: your code is <span class="mono">@Model.DevCode</span></div>
+        }
+
+        <form asp-action="VerifyEmail" method="post" class="stack" style="text-align:left">
+            <input type="hidden" asp-for="Email" />
+            <div class="field">
+                <label asp-for="Code" class="label">Verification code</label>
+                <input asp-for="Code" class="input code-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" autofocus />
+                <span asp-validation-for="Code"></span>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Verify email</button>
+        </form>
+        <form asp-action="ResendCode" method="post" class="mt-2">
+            <input type="hidden" name="email" value="@Model.Email" />
+            <button type="submit" class="link-btn">Send a new code</button>
+        </form>
+    </div>
+</div>
