@@ -1,0 +1,34 @@
+@*
+    Decision modal: the title states the level ("Internal decision" vs "Final decision"),
+    the reason is required (submit stays disabled while empty).
+    Open with a button:
+      data-modal-open="decisionDialog"
+      data-decision-url="/Projects/InternalDecision/5"   (or FinalDecision)
+      data-fill-decision="approve" | "reject"
+      data-fill-level="Internal decision" | "Final decision"
+      data-fill-ref="P-5"
+      data-reasons="reasons-5"   (optional: id of a <template> with the reviewers' reasons)
+*@
+<dialog class="modal" id="decisionDialog" aria-labelledby="decisionTitle">
+    <form method="post" asp-antiforgery="true" data-decision-form>
+        <input type="hidden" name="decision" data-fill="decision" />
+        <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+        <div class="modal-head">
+            <span class="icon-tile" data-decision-icon><i data-lucide="gavel"></i></span>
+            <h2 class="modal-title" id="decisionTitle"><span data-fill="level">Decision</span> &middot; <span class="mono" data-fill="ref"></span></h2>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm modal-close" data-modal-close aria-label="Close"><i data-lucide="x" class="ico-16"></i></button>
+        </div>
+        <div class="modal-body">
+            <p class="small text-2 mb-2" data-decision-explain></p>
+            <div data-decision-reasons></div>
+            <div class="field">
+                <label class="label" for="decisionReason">Written reason <span class="req">*</span></label>
+                <textarea id="decisionReason" name="reason" class="textarea" rows="4" maxlength="1000" required data-reason></textarea>
+            </div>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+            <button type="submit" class="btn btn-approve" data-decision-submit disabled>Confirm</button>
+        </div>
+    </form>
+</dialog>
