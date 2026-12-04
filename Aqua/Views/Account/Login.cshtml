@@ -1,0 +1,55 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+    Layout = "_PublicLayout";
+}
+<div class="auth">
+    <partial name="_AuthSide" />
+    <div class="auth-right">
+        <div class="card auth-card page-enter">
+            <h2>Sign in</h2>
+            <p class="subtitle">Welcome back. Use your work email.</p>
+
+            <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="stack" novalidate>
+                <div asp-validation-summary="ModelOnly"></div>
+                <div class="field">
+                    <label asp-for="Email" class="label">Work email</label>
+                    <input asp-for="Email" class="input" placeholder="name@company.rw" autofocus autocomplete="username" />
+                    <span asp-validation-for="Email"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Password" class="label"></label>
+                    <div class="password-wrap">
+                        <input asp-for="Password" class="input" autocomplete="current-password" />
+                        <button type="button" class="password-toggle" data-password-toggle aria-label="Show password"><i data-lucide="eye"></i></button>
+                    </div>
+                    <span asp-validation-for="Password"></span>
+                </div>
+                <div class="auth-row">
+                    <label class="check"><input asp-for="RememberMe" /> Remember me</label>
+                    <button type="button" class="link-btn" data-modal-open="helpDialog">Forgot password?</button>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Sign in <i data-lucide="arrow-right"></i></button>
+            </form>
+
+            <div class="auth-foot">
+                <button type="button" class="link-btn" data-modal-open="helpDialog">Need help?</button>
+                &middot; New here? <a asp-action="Register">Register your company</a>
+            </div>
+
+            <div class="demo-accounts">
+                <div class="section-label">Demo accounts &middot; password <code>@Aqua.Data.DbInitializer.DefaultPassword</code></div>
+                <table>
+                    <tr><td class="mono">admin@gmail.com</td><td>Admin</td></tr>
+                    <tr><td class="mono">manager@gmail.com</td><td>Division Manager</td></tr>
+                    <tr><td class="mono">superreviewer@gmail.com</td><td>Super Reviewer</td></tr>
+                    <tr><td class="mono">reviewer@gmail.com</td><td>Reviewer</td></tr>
+                    <tr><td class="mono">reviewer2@gmail.com</td><td>Reviewer</td></tr>
+                    <tr><td class="mono">external@gmail.com</td><td>External Company</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
