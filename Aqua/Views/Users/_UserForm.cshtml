@@ -1,0 +1,82 @@
+@model UserFormViewModel
+@{
+    var roleItems = Model.AvailableRoles.Select(r => new SelectListItem(Roles.Label(r.Name) + (r.IsBase ? "" : " (custom)"), r.Name, r.Name == Model.Role)).ToList();
+    var statusItems = Html.GetEnumSelectList<AccountStatus>();
+}
+<div asp-validation-summary="ModelOnly"></div>
+
+<div class="form-section">
+    <h3><span class="num">1</span> Account</h3>
+    <div class="form-grid">
+        <div class="field">
+            <label asp-for="FullName" class="label">Full name <span class="req">*</span></label>
+            <input asp-for="FullName" class="input" />
+            <span asp-validation-for="FullName"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Email" class="label">Email <span class="req">*</span></label>
+            <input asp-for="Email" class="input" />
+            <span asp-validation-for="Email"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Role" class="label">Role <span class="req">*</span></label>
+            <select asp-for="Role" asp-items="roleItems" class="select"><option value="">Select a role</option></select>
+            <span asp-validation-for="Role"></span>
+        </div>
+        <div class="field">
+            <label asp-for="OrganizationName" class="label">Organization</label>
+            <input asp-for="OrganizationName" class="input" placeholder="Required for External companies" />
+            <span asp-validation-for="OrganizationName"></span>
+        </div>
+        <div class="field">
+            <label asp-for="PhoneNumber" class="label">Phone number</label>
+            <input asp-for="PhoneNumber" class="input" />
+            <span asp-validation-for="PhoneNumber"></span>
+        </div>
+        <div class="field">
+            <label asp-for="AccountStatus" class="label">Account status</label>
+            <select asp-for="AccountStatus" asp-items="statusItems" class="select"></select>
+        </div>
+        <div class="field full">
+            <label class="check"><input asp-for="IsActive" /> Account enabled (the user can sign in)</label>
+        </div>
+    </div>
+</div>
+
+<div class="form-section">
+    <h3><span class="num">2</span> Password</h3>
+    <div class="form-grid">
+        <div class="field">
+            <label asp-for="Password" class="label">Password @if (Model.Id == 0) { <span class="req">*</span> }</label>
+            <div class="password-wrap">
+                <input asp-for="Password" class="input" autocomplete="new-password" placeholder="@(Model.Id == 0 ? "" : "Leave empty to keep the current password")" />
+                <button type="button" class="password-toggle" data-password-toggle aria-label="Show password"><i data-lucide="eye"></i></button>
+            </div>
+            <span asp-validation-for="Password"></span>
+        </div>
+        <div class="field">
+            <label asp-for="ConfirmPassword" class="label">Confirm password</label>
+            <input asp-for="ConfirmPassword" class="input" autocomplete="new-password" />
+            <span asp-validation-for="ConfirmPassword"></span>
+        </div>
+    </div>
+</div>
+
+<div class="form-section">
+    <h3><span class="num">3</span> Permission overrides <span class="small muted" style="font-weight:500">— optional, on top of the role</span></h3>
+    @foreach (var perm in Permissions.All)
+    {
+        var current = Model.Overrides.TryGetValue(perm.Key, out var v) ? v : "";
+        var choices = new List<SelectListItem>
+        {
+            new("From role", "", current == ""),
+            new("Grant", "grant", current == "grant"),
+            new("Deny", "deny", current == "deny")
+        };
+        <div class="override-row">
+            <span>@perm.Label <span class="small muted">· @perm.Module</span></span>
+            <select name="Overrides[@perm.Key]" asp-items="choices" class="select" style="height:34px" aria-label="Override for @perm.Label"></select>
+        </div>
+    }
+    <p class="hint mt-1 mb-0">Example: give one Admin the final-decision permission by setting “Final approve / reject” to Grant.</p>
+</div>
