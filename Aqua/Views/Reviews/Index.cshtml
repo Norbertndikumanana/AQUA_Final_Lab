@@ -1,0 +1,144 @@
+@model ReviewsViewModel
+@inject CurrentUser Me
+@{
+    ViewData["Title"] = "Reviews";
+    var isDM = Me.Has(Permissions.FinalDecision);
+    var isReviewer = Me.Has(Permissions.Review) && !isDM;
+}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Reviews</div>
+        <h1 class="page-title">Review queues</h1>
+        <p class="subtitle">Reviewers decide internally; the Division Manager makes the final call.</p>
+    </div>
+</div>
+
+<div class="stack">
+    @* a) Needs your choice (DM) *@
+    @if (isDM)
+    {
+        <partial name="_NeedsChoiceQueue" model="Model.NeedsChoice" />
+    }
+
+    @* b) Your internal reviews (Reviewer; DM in REVIEW mode) *@
+    @if (isReviewer)
+    {
+        <div class="card">
+            <div class="card-head bordered">
+                <span class="icon-tile"><i data-lucide="clipboard-check"></i></span>
+                <h2 class="card-title">Your internal reviews</h2>
+                <span class="count-pill">@Model.MyInternal.Count</span>
+            </div>
+            @if (!Model.MyInternal.Any())
+            {
+                <div class="empty"><i data-lucide="inbox"></i><div class="empty-title">No dockets assigned to you</div><div class="empty-hint">When the Division Manager assigns you a project, it appears here.</div></div>
+            }
+            @foreach (var p in Model.MyInternal)
+            {
+                var mine = Model.CycleDecisions[p.Id].FirstOrDefault(d => d.UserId == Me.Id);
+                <div class="queue-row">
+                    <code>@p.ReferenceNumber</code>
+                    <div class="q-main">
+                        <a class="q-title" asp-controller="Projects" asp-action="Details" asp-route-id="@p.Id">@p.Title</a>
+                        <div class="q-meta">@(p.Organization?.OrganizationName ?? "-") &middot; due <span class="mono @(p.IsOverdue ? "overdue" : "")">@p.DueDate.ToString("dd MMM yyyy")</span></div>
+                    </div>
+                    <div class="q-actions">
+                        @if (mine != null)
+                        {
+                            <span class="decided-chip tone-@(mine.Approved ? "success" : "danger")"><i data-lucide="@(mine.Approved ? "check" : "x")"></i> You @(mine.Approved ? "approved" : "rejected") internally</span>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-reject btn-sm" data-modal-open="decisionDialog"
+                                    data-decision-url="@Url.Action("InternalDecision", "Projects", new { id = p.Id })" data-fill-decision="reject"
+                                    data-fill-level="Internal decision" data-fill-ref="@p.ReferenceNumber"><i data-lucide="x"></i> Reject</button>
+                            <button type="button" class="btn btn-approve btn-sm" data-modal-open="decisionDialog"
+                                    data-decision-url="@Url.Action("InternalDecision", "Projects", new { id = p.Id })" data-fill-decision="approve"
+                                    data-fill-level="Internal decision" data-fill-ref="@p.ReferenceNumber"><i data-lucide="check"></i> Approve</button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    @if (isDM)
+    {
+        <partial name="_AwaitingFinalQueue" model="Model.MyReviewMode" view-data='new ViewDataDictionary(ViewData) { ["QueueTitle"] = "Your internal reviews (reviewing personally)" }' />
+
+        @* c) Awaiting your final decision (DM) *@
+        <partial name="_AwaitingFinalQueue" model="Model.AwaitingFinal" />
+    }
+
+    @* Read-only oversight (Super Reviewer / Admin) *@
+    @if (Model.InReviewReadOnly.Any() || (!isDM && !isReviewer))
+    {
+        <div class="card">
+            <div class="card-head bordered"><span class="icon-tile"><i data-lucide="eye"></i></span><h2 class="card-title">Review queue (read-only)</h2>
+                <span class="count-pill">@Model.InReviewReadOnly.Count</span></div>
+            @if (!Model.InReviewReadOnly.Any())
+            {
+                <div class="empty"><i data-lucide="inbox"></i><div class="empty-title">Nothing in review</div><div class="empty-hint">Submitted and in-review projects appear here.</div></div>
+            }
+            @foreach (var p in Model.InReviewReadOnly)
+            {
+                <div class="queue-row">
+                    <code>@p.ReferenceNumber</code>
+                    <div class="q-main">
+                        <a class="q-title" asp-controller="Projects" asp-action="Details" asp-route-id="@p.Id">@p.Title</a>
+                        <div class="q-meta">@(p.Organization?.OrganizationName ?? "-") &middot; @(p.Mode?.DisplayName() ?? "Waiting for intake")</div>
+                        @foreach (var d in Model.CycleDecisions[p.Id])
+                        {
+                            <div class="mt-1 tone-@(d.Approved ? "success" : "danger")"><span class="decided-chip">@(d.User?.FullName ?? "Reviewer") @(d.Approved ? "approved" : "rejected") internally</span></div>
+                        }
+                    </div>
+                    <partial name="_StatusBadge" model="p" />
+                    <partial name="_ReviewerChips" model="p" />
+                </div>
+            }
+        </div>
+    }
+
+    @* Decided *@
+    <div class="card">
+        <div class="card-head bordered">
+            <span class="icon-tile tone-success"><i data-lucide="check-check"></i></span>
+            <h2 class="card-title">Decided</h2>
+            <span class="count-pill tone-success">@Model.Decided.Count</span>
+        </div>
+        <div class="table-tools">
+            <div class="chips" role="group" aria-label="Filter decided projects">
+                <button type="button" class="chip active" data-table-group="decidedTable" data-group="">All <span class="mono">@Model.Decided.Count</span></button>
+                <button type="button" class="chip" data-table-group="decidedTable" data-group="approved">Approved <span class="mono">@Model.Decided.Count(p => p.Status == ProjectStatus.Approved)</span></button>
+                <button type="button" class="chip" data-table-group="decidedTable" data-group="rejected">Rejected <span class="mono">@Model.Decided.Count(p => p.Status == ProjectStatus.Rejected)</span></button>
+                <button type="button" class="chip" data-table-group="decidedTable" data-group="archived">Archived <span class="mono">@Model.Decided.Count(p => p.Status == ProjectStatus.Archived)</span></button>
+            </div>
+            <input class="input" style="margin-left:auto;width:240px;height:34px" placeholder="Search decided…" data-table-filter="decidedTable" aria-label="Search decided projects" />
+        </div>
+        <div class="table-wrap">
+            <table class="data stack-sm" id="decidedTable" data-table>
+                <thead><tr><th data-sort>Number</th><th data-sort>Title</th><th data-sort>Company</th><th>Reviewers</th><th data-sort>Status</th><th data-sort>Decided</th><th>Reason</th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model.Decided)
+                    {
+                        <tr data-row data-groups="@p.Status.ToString().ToLower()">
+                            <td data-label="Number" data-value="@p.Id.ToString("D8")"><a asp-controller="Projects" asp-action="Details" asp-route-id="@p.Id"><code>@p.ReferenceNumber</code></a></td>
+                            <td data-label="Title" class="cell-strong">@p.Title</td>
+                            <td data-label="Company">@(p.Organization?.OrganizationName ?? "-")</td>
+                            <td data-label="Reviewers"><partial name="_ReviewerChips" model="p" /></td>
+                            <td data-label="Status" data-value="@((int)p.Status)"><partial name="_StatusBadge" model="p" /></td>
+                            <td data-label="Decided" class="mono nowrap" data-value="@((p.DecidedAt ?? p.UpdatedAt).ToString("yyyyMMddHHmm"))">@((p.DecidedAt ?? p.UpdatedAt).ToString("dd MMM yyyy"))</td>
+                            <td data-label="Reason" class="small text-2" style="max-width:320px">@p.FinalReason</td>
+                        </tr>
+                    }
+                    <tr data-empty hidden><td colspan="7"><div class="empty"><i data-lucide="check-check"></i><div class="empty-title">No decided projects</div><div class="empty-hint">Approved and rejected projects appear here.</div></div></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (Me.Has(Permissions.AssignReviewer))
+{
+    <partial name="_AssignModal" model="Model.Reviewers" />
+}
+<partial name="_DecisionModal" />
