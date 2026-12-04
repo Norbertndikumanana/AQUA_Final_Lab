@@ -1,0 +1,65 @@
+@model List<Project>
+@inject CurrentUser Me
+@{
+    var title = ViewData["QueueTitle"] as string ?? "Awaiting your final decision";
+}
+@* "Awaiting your final decision" — reviewer chip, the reviewer's reason in italics, then Reject / Final Approval *@
+<div class="card">
+    <div class="card-head bordered">
+        <span class="icon-tile tone-success"><i data-lucide="gavel"></i></span>
+        <h2 class="card-title">@title</h2>
+        <span class="count-pill tone-success">@Model.Count</span>
+    </div>
+    @if (!Model.Any())
+    {
+        <div class="empty"><i data-lucide="gavel"></i><div class="empty-title">No final decisions waiting</div><div class="empty-hint">Projects appear here when a reviewer has decided internally, or when you review personally.</div></div>
+    }
+    @foreach (var p in Model)
+    {
+        var internals = p.Decisions.Where(d => d.Level == DecisionLevel.Internal && d.Cycle == p.ReviewCycle).OrderBy(d => d.CreatedAt).ToList();
+        var flow = ProjectWorkflow.For(p, Me);
+        <div class="queue-row">
+            <code>@p.ReferenceNumber</code>
+            <div class="q-main">
+                <a class="q-title" asp-controller="Projects" asp-action="Details" asp-route-id="@p.Id">@p.Title</a>
+                <div class="q-meta">@(p.Organization?.OrganizationName ?? "-")
+                    @if (p.Mode == ReviewMode.Review) { <span>&middot; you are reviewing personally</span> }
+                </div>
+                @foreach (var d in internals)
+                {
+                    <div class="mt-1 tone-@(d.Approved ? "success" : "danger")">
+                        <span class="decided-chip"><i data-lucide="@(d.Approved ? "check" : "x")"></i> @(d.User?.FullName ?? "Reviewer") @(d.Approved ? "approved" : "rejected") internally</span>
+                        <p class="reason-quote">“@d.Reason”</p>
+                    </div>
+                }
+            </div>
+            <div class="q-actions">
+                <template id="reasons-@p.Id">
+                    @foreach (var d in internals)
+                    {
+                        <div class="mb-2 tone-@(d.Approved ? "success" : "danger")">
+                            <span class="decided-chip">@(d.User?.FullName ?? "Reviewer") @(d.Approved ? "approved" : "rejected") internally</span>
+                            <p class="reason-quote">“@d.Reason”</p>
+                        </div>
+                    }
+                </template>
+                @if (flow.CanFinalReject)
+                {
+                    <button type="button" class="btn btn-reject btn-sm" data-modal-open="decisionDialog"
+                            data-decision-url="@Url.Action("FinalDecision", "Projects", new { id = p.Id })" data-fill-decision="reject"
+                            data-fill-level="Final decision" data-fill-ref="@p.ReferenceNumber" data-reasons="reasons-@p.Id">
+                        <i data-lucide="x"></i> Reject
+                    </button>
+                }
+                @if (flow.CanFinalApprove)
+                {
+                    <button type="button" class="btn btn-final btn-sm" data-modal-open="decisionDialog"
+                            data-decision-url="@Url.Action("FinalDecision", "Projects", new { id = p.Id })" data-fill-decision="approve"
+                            data-fill-level="Final decision" data-fill-ref="@p.ReferenceNumber" data-reasons="reasons-@p.Id">
+                        <i data-lucide="check"></i> Final Approval
+                    </button>
+                }
+            </div>
+        </div>
+    }
+</div>
