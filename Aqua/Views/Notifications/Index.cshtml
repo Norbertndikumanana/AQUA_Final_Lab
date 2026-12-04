@@ -1,0 +1,59 @@
+@model List<Notification>
+@{
+    ViewData["Title"] = "Notifications";
+    var unread = Model.Count(n => !n.IsRead);
+    var today = Model.Where(n => n.CreatedAt.Date == DateTime.Today).ToList();
+    var earlier = Model.Where(n => n.CreatedAt.Date != DateTime.Today).ToList();
+
+    (string Icon, string Tone) Look(string type) => type switch
+    {
+        "submission" => ("send", "warning"),
+        "assignment" => ("user-check", "info"),
+        "internal" => ("clipboard-check", "accent"),
+        "decision" => ("check-circle-2", "success"),
+        "returned" => ("corner-up-left", "danger"),
+        "account" => ("user-cog", "purple"),
+        "message" => ("mail", "accent"),
+        _ => ("bell", "neutral")
+    };
+}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Inbox</div>
+        <h1 class="page-title">Notifications</h1>
+        <p class="subtitle"><span class="mono">@unread</span> unread &middot; a copy of every email AQUA sent you.</p>
+    </div>
+    @if (unread > 0)
+    {
+        <div class="page-actions">
+            <form asp-action="MarkAllRead" method="post"><button type="submit" class="btn btn-secondary"><i data-lucide="check-check"></i> Mark all read</button></form>
+        </div>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card empty"><i data-lucide="bell-off"></i><div class="empty-title">You're all caught up</div><div class="empty-hint">Notifications about your projects will appear here.</div></div>
+}
+
+@foreach (var group in new[] { ("Today", today), ("Earlier", earlier) })
+{
+    if (!group.Item2.Any()) { continue; }
+    <div class="section-label mt-3">@group.Item1</div>
+    <div class="grid stagger" style="gap:10px">
+        @foreach (var n in group.Item2)
+        {
+            var look = Look(n.Type);
+            <form asp-action="Open" asp-route-id="@n.Id" method="post">
+                <button type="submit" class="notif @(n.IsRead ? "" : "unread")">
+                    <span class="icon-tile tone-@look.Tone"><i data-lucide="@look.Icon"></i></span>
+                    <span class="n-main">
+                        <span class="row-between"><span class="n-title">@n.Subject</span><span class="n-time">@UiHelpers.TimeAgo(n.CreatedAt)</span></span>
+                        <span class="n-body" style="display:block">@n.Body</span>
+                    </span>
+                    @if (!n.IsRead) { <span class="unread-dot" aria-label="Unread"></span> }
+                </button>
+            </form>
+        }
+    </div>
+}
