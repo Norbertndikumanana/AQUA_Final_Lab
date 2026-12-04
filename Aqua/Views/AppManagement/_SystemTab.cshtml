@@ -1,0 +1,34 @@
+@model AppManagementViewModel
+<div class="grid grid-main-side">
+    <form asp-action="SaveSettings" method="post" class="card" data-dirty-watch>
+        <input type="hidden" name="tab" value="system" />
+        <div class="card-head"><span class="icon-tile tone-neutral"><i data-lucide="server"></i></span><h2 class="card-title">System</h2></div>
+        <div class="card-body">
+            <div class="toggle-row">
+                <div><span class="t-label">Maintenance mode</span>
+                    <span class="hint">Only administrators can use AQUA. Everyone else sees a maintenance page.</span>
+                    @if (Model.On("MaintenanceMode"))
+                    {
+                        <span class="badge tone-warning mt-1">Maintenance is ON</span>
+                    }
+                </div>
+                <span class="toggle"><input type="checkbox" name="settings[MaintenanceMode]" value="true" checked="@Model.On("MaintenanceMode")" aria-label="Maintenance mode" /><span class="track"></span></span>
+            </div>
+            <p class="warn-line mt-1"><i data-lucide="alert-triangle"></i> Turning this on signs nobody out, but blocks all non-admin pages immediately.</p>
+        </div>
+        <div class="save-bar"><span class="unsaved">Unsaved changes</span><button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save</button></div>
+    </form>
+
+    <div class="card">
+        <div class="card-head"><span class="icon-tile tone-neutral"><i data-lucide="info"></i></span><h2 class="card-title">System information</h2></div>
+        <div class="card-body">
+            <dl class="dl">
+                @foreach (var i in Model.SystemInfo)
+                {
+                    <dt>@i.Key</dt><dd class="mono">@i.Value</dd>
+                }
+            </dl>
+            <a class="btn btn-secondary btn-block mt-2" asp-controller="Reports" asp-action="Activity"><i data-lucide="history"></i> Open the audit log</a>
+        </div>
+    </div>
+</div>
