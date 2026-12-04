@@ -1,0 +1,99 @@
+@model ReportViewModel
+@{
+    ViewData["Title"] = "Reports";
+    var presets = new List<(string Key, string Label)> { ("7", "7 days"), ("30", "30 days"), ("90", "90 days"), ("year", "This year"), ("all", "All time"), ("custom", "Custom") };
+    var csvUrl = Url.Action("ExportCsv", new
+    {
+        range = Model.Range, from = Model.From?.ToString("yyyy-MM-dd"), to = Model.To?.ToString("yyyy-MM-dd"),
+        status = Model.Status, category = Model.Category, organizationId = Model.OrganizationId
+    });
+    var statusItems = Html.GetEnumSelectList<ProjectStatus>()
+        .Where(i => i.Value != ((int)ProjectStatus.Draft).ToString())
+        .Select(i => { i.Selected = Model.Status.HasValue && i.Value == ((int)Model.Status.Value).ToString(); return i; }).ToList();
+    var categoryItems = Html.GetEnumSelectList<ProjectCategory>()
+        .Select(i => { i.Selected = Model.Category.HasValue && i.Value == ((int)Model.Category.Value).ToString(); return i; }).ToList();
+    var tiles = new List<StatCardModel>
+    {
+        new() { Label = "Total", Value = Model.Total.ToString(), Icon = "folder-open", Tone = "accent" },
+        new() { Label = "Approved", Value = Model.Approved.ToString(), Icon = "check-circle-2", Tone = "success" },
+        new() { Label = "Rejected", Value = Model.Rejected.ToString(), Icon = "x-circle", Tone = "danger" },
+        new() { Label = "Under review", Value = Model.UnderReview.ToString(), Icon = "clock", Tone = "warning" },
+        new() { Label = "Approval rate", Value = Model.ApprovalRate + "%", Icon = "percent", Tone = "purple", Hint = "Approved ÷ decided" },
+        new() { Label = "Avg turnaround", Value = Model.AvgTurnaroundDays.ToString("0.#") + " d", Icon = "timer", Tone = "info", Hint = "Submitted → decision" }
+    };
+}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Reports</div>
+        <h1 class="page-title">Project report</h1>
+        <p class="subtitle">@Model.RangeSummary &middot; generated <span class="mono">@DateTime.Now.ToString("dd MMM yyyy HH:mm")</span></p>
+    </div>
+    <div class="page-actions no-print">
+        <a class="btn btn-secondary" href="@csvUrl"><i data-lucide="file-spreadsheet"></i> Export CSV</a>
+        <button type="button" class="btn btn-primary" onclick="window.print()"><i data-lucide="printer"></i> Print / PDF</button>
+    </div>
+</div>
+
+<div class="card mb-3 no-print">
+    <div class="card-head"><span class="icon-tile"><i data-lucide="filter"></i></span><h2 class="card-title">Filters</h2>
+        <span class="card-action badge tone-accent">@Model.RangeSummary</span></div>
+    <form asp-action="Index" method="get" class="card-body filter-bar">
+        <div class="field">
+            <span class="label">Period</span>
+            <div class="seg" role="group" aria-label="Period">
+                @foreach (var p in presets)
+                {
+                    <button type="submit" name="range" value="@p.Key" class="@(Model.Range == p.Key ? "active" : "")" aria-pressed="@(Model.Range == p.Key ? "true" : "false")">@p.Label</button>
+                }
+            </div>
+        </div>
+        <div class="field"><label class="label" for="from">From</label><input id="from" name="from" type="date" class="input" value="@(Model.From?.ToString("yyyy-MM-dd"))" onchange="this.form.querySelector('[data-apply]').value='custom'" /></div>
+        <div class="field"><label class="label" for="to">To</label><input id="to" name="to" type="date" class="input" value="@(Model.To?.ToString("yyyy-MM-dd"))" onchange="this.form.querySelector('[data-apply]').value='custom'" /></div>
+        <div class="field">
+            <label class="label" for="status">Status</label>
+            <select id="status" name="status" asp-items="statusItems" class="select">
+                <option value="">All</option>
+            </select>
+        </div>
+        <div class="field">
+            <label class="label" for="category">Category</label>
+            <select id="category" name="category" asp-items="categoryItems" class="select"><option value="">All</option></select>
+        </div>
+        <div class="field" style="min-width:180px">
+            <label class="label" for="organizationId">Company</label>
+            <select id="organizationId" name="organizationId" asp-items="Model.Organizations" class="select"><option value="">All companies</option></select>
+        </div>
+        <button type="submit" name="range" value="@Model.Range" data-apply class="btn btn-secondary" style="align-self:flex-end">Apply</button>
+    </form>
+</div>
+
+<div class="grid grid-3 stagger mb-3" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+    @foreach (var t in tiles) { <partial name="_StatCard" model="t" /> }
+</div>
+
+<div class="card">
+    <div class="card-head bordered"><span class="icon-tile"><i data-lucide="table"></i></span><h2 class="card-title">Projects</h2>
+        <span class="card-action no-print"><input class="input" style="width:220px;height:34px" placeholder="Filter rows…" data-table-filter="reportTable" aria-label="Filter rows" /></span></div>
+    <div class="table-wrap">
+        <table class="data stack-sm" id="reportTable" data-table>
+            <thead><tr><th data-sort>Number</th><th data-sort>Title</th><th data-sort>Company</th><th data-sort>Category</th><th data-sort>District</th><th data-sort>Status</th><th data-sort>Submitted</th><th data-sort>Decided</th><th>Reviewers</th></tr></thead>
+            <tbody>
+                @foreach (var p in Model.Projects)
+                {
+                    <tr data-row>
+                        <td data-label="Number" data-value="@p.Id.ToString("D8")"><a asp-controller="Projects" asp-action="Details" asp-route-id="@p.Id"><code>@p.ReferenceNumber</code></a></td>
+                        <td data-label="Title" class="cell-strong">@p.Title</td>
+                        <td data-label="Company">@(p.Organization?.OrganizationName ?? "-")</td>
+                        <td data-label="Category">@p.Category.DisplayName()</td>
+                        <td data-label="District">@p.District</td>
+                        <td data-label="Status" data-value="@((int)p.Status)"><span class="badge has-dot tone-@p.Status.Tone()">@p.Status.DisplayName()</span></td>
+                        <td data-label="Submitted" class="mono nowrap" data-value="@(p.SubmittedAt?.ToString("yyyyMMdd"))">@(p.SubmittedAt?.ToString("dd MMM yyyy"))</td>
+                        <td data-label="Decided" class="mono nowrap" data-value="@(p.DecidedAt?.ToString("yyyyMMdd"))">@(p.DecidedAt?.ToString("dd MMM yyyy") ?? "-")</td>
+                        <td data-label="Reviewers"><partial name="_ReviewerChips" model="p" /></td>
+                    </tr>
+                }
+                <tr data-empty hidden><td colspan="9"><div class="empty"><i data-lucide="file-search"></i><div class="empty-title">No projects in this period</div><div class="empty-hint">Pick a longer period or clear the filters.</div></div></td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
