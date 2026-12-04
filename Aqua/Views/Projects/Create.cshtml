@@ -1,0 +1,24 @@
+@model ProjectFormViewModel
+@{
+    ViewData["Title"] = "New Project";
+}
+<div class="narrow">
+    <a class="back-link" asp-action="Index"><i data-lucide="arrow-left" class="ico-16"></i> Back to projects</a>
+    <div class="page-header">
+        <div>
+            <div class="eyebrow">New submission</div>
+            <h1 class="page-title">New Project</h1>
+            <p class="subtitle">Save a draft at any time. Submit when the project is complete.</p>
+        </div>
+    </div>
+
+    <form asp-action="Create" method="post" enctype="multipart/form-data" class="card" novalidate>
+        <partial name="_ProjectForm" model="Model" />
+        <div class="sticky-actions">
+            <a asp-action="Index" class="btn btn-ghost">Cancel</a>
+            <span class="spacer"></span>
+            <button type="submit" name="Intent" value="draft" class="btn btn-secondary"><i data-lucide="save"></i> Save Draft</button>
+            <button type="submit" name="Intent" value="submit" class="btn btn-primary"><i data-lucide="send"></i> Submit</button>
+        </div>
+    </form>
+</div>
