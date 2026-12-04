@@ -1,0 +1,31 @@
+@model ErrorViewModel
+@{
+    var code = Model?.StatusCode;
+    ViewData["Title"] = code == 404 ? "Not found" : "Error";
+    Layout = User.Identity?.IsAuthenticated == true ? "_Layout" : "_PublicLayout";
+}
+<div class="status-page" style="min-height:60vh">
+    <div class="card status-card">
+        @if (code == 404)
+        {
+            <span class="icon-tile tone-warning"><i data-lucide="search-x"></i></span>
+            <h1>Page not found</h1>
+            <p>The page or record you are looking for does not exist, or you do not have access to it.</p>
+        }
+        else
+        {
+            <span class="icon-tile tone-danger"><i data-lucide="alert-triangle"></i></span>
+            <h1>Something went wrong</h1>
+            <p>An error occurred while processing your request.</p>
+            if (code != null)
+            {
+                <p class="small muted">Status code <span class="mono">@code</span></p>
+            }
+        }
+        @if (Model?.ShowRequestId == true)
+        {
+            <p class="small muted">Request ID <code>@Model.RequestId</code></p>
+        }
+        <a class="btn btn-primary" asp-controller="Home" asp-action="Index"><i data-lucide="home"></i> Back to home</a>
+    </div>
+</div>
