@@ -1,0 +1,238 @@
+@inject Aqua.Data.AppDbContext Db
+@inject CurrentUser Me
+@inject SettingsService Settings
+@using Microsoft.EntityFrameworkCore
+@{
+    // ----- Shell data -----
+    var user = Me.User;
+    var userId = Me.Id;
+    var displayName = user?.FullName ?? "";
+    var roleLabel = Roles.Label(Me.Role);
+    var orgName = user?.OrganizationName ?? Settings.Get("BoardName", "AQUA");
+    var unread = await Db.Notifications.CountAsync(n => n.UserId == userId && !n.IsRead);
+    var unreadMessages = await Db.Messages.CountAsync(m => m.RecipientId == userId && m.ReadAt == null);
+    var gated = user?.AccountStatus == AccountStatus.ActiveFirstProjectRequired;
+
+    // Badge counts
+    var needsChoice = Me.Has(Permissions.FinalDecision)
+        ? await Db.Projects.CountAsync(p => p.Status == ProjectStatus.Submitted && p.Mode == null && p.OrganizationId != userId)
+        : 0;
+    var myDockets = Me.Has(Permissions.Review) && !Me.Has(Permissions.FinalDecision)
+        ? await Db.Projects.CountAsync(p => p.Status == ProjectStatus.InReview && p.Mode == ReviewMode.Assign
+            && p.Reviewers.Any(r => r.ReviewerId == userId)
+            && !p.Decisions.Any(d => d.UserId == userId && d.Cycle == p.ReviewCycle && d.Level == DecisionLevel.Internal))
+        : 0;
+    var returned = Me.Has(Permissions.SubmitProjects)
+        ? await Db.Projects.CountAsync(p => p.OrganizationId == userId && p.Status == ProjectStatus.Rejected)
+        : 0;
+
+    // ----- Navigation (only what this user can use) -----
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var nav = new List<(string Href, string Icon, string Label, bool Active, int Badge)>();
+    if (!gated)
+    {
+        nav.Add((Url.Action("Dashboard", "Home")!, "layout-dashboard", "Dashboard", ctrl == "Home", 0));
+        nav.Add((Url.Action("Index", "Projects")!, "folder-open", "Projects", ctrl == "Projects" && act != "Create" && act != "AssignDocket", returned));
+    }
+    if (Me.Has(Permissions.SubmitProjects))
+        nav.Add((Url.Action("Create", "Projects")!, "file-plus-2", "New Project", ctrl == "Projects" && act == "Create", 0));
+    if (!gated && (Me.Has(Permissions.Review) || Me.Has(Permissions.FinalDecision) || Me.Has(Permissions.ViewAllProjects)))
+        nav.Add((Url.Action("Index", "Reviews")!, "list-checks", "Reviews", ctrl == "Reviews", needsChoice + myDockets));
+    if (!gated && Me.Has(Permissions.AssignReviewer))
+        nav.Add((Url.Action("AssignDocket", "Projects")!, "user-check", "Assign Reviewer", ctrl == "Projects" && act == "AssignDocket", 0));
+    if (!gated && Me.Has(Permissions.ViewReports))
+        nav.Add((Url.Action("Index", "Reports")!, "bar-chart-3", "Reports", ctrl == "Reports" && act == "Index", 0));
+    if (!gated)
+        nav.Add((Url.Action("Index", "Messages")!, "mail", "Messages", ctrl == "Messages", unreadMessages));
+    if (!gated && (Me.Has(Permissions.ManageUsers) || Me.Has(Permissions.UpdateRoles) || Me.Has(Permissions.ManageBranding)))
+    {
+        nav.Add((Url.Action("Index", "AppManagement")!, "settings-2", "App Management", ctrl == "AppManagement" || ctrl == "Users", 0));
+        nav.Add((Url.Action("Activity", "Reports")!, "history", "Audit Log", ctrl == "Reports" && act == "Activity", 0));
+    }
+
+    var accent = Settings.Get("AccentColor", "#005baa");
+    var logo = Settings.Get("LogoImage");
+    var compact = Settings.Get("Density") == "compact";
+}
+<!DOCTYPE html>
+<html lang="@(user?.Language == "fr" ? "fr" : user?.Language == "rw" ? "rw" : "en")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - AQUA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @if (accent != "#005baa")
+    {
+        <style>:root { --accent: @accent; --accent-hover: color-mix(in srgb, @accent 80%, black); --accent-tint: color-mix(in srgb, @accent 12%, white); }</style>
+    }
+    <script>
+        try { if (localStorage.getItem('aqua.sidebarPinned') === '1') document.documentElement.classList.add('pin-early'); } catch (e) { }
+    </script>
+</head>
+<body class="@(compact ? "density-compact" : "")">
+    <div class="shell" id="shell">
+        <a class="skip-link" href="#main">Skip to content</a>
+        <div class="drawer-overlay" data-drawer-close></div>
+
+        <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+            <div class="sidebar-bg"><span class="blob blob-1"></span><span class="blob blob-2"></span></div>
+            <div class="sidebar-top">
+                <a class="logo" asp-controller="Home" asp-action="Dashboard">
+                    @if (!string.IsNullOrEmpty(logo))
+                    {
+                        <span class="logo-mark" style="background:#fff url('@logo') center/cover"></span>
+                    }
+                    else
+                    {
+                        <span class="logo-mark"><i data-lucide="droplets"></i></span>
+                    }
+                    <span class="logo-text when-open">AQUA<small>Project Review</small></span>
+                </a>
+                <button type="button" class="pin-btn when-open" data-sidebar-pin title="Pin sidebar" aria-pressed="false"><i data-lucide="pin"></i></button>
+                <button type="button" class="drawer-x" data-drawer-close aria-label="Close menu"><i data-lucide="x"></i></button>
+            </div>
+
+            <div class="user-card when-open">
+                <div class="uc-org">@orgName</div>
+                <div class="uc-role">
+                    @roleLabel
+                    <span class="dot @(gated ? "tone-warning" : "tone-success")"></span> @(gated ? "Pending" : "Active")
+                </div>
+            </div>
+
+            <nav class="nav">
+                @foreach (var item in nav)
+                {
+                    <a class="nav-item @(item.Active ? "active" : "")" href="@item.Href" title="@item.Label" aria-current="@(item.Active ? "page" : null)">
+                        <span class="nav-icon">
+                            <i data-lucide="@item.Icon"></i>
+                            @if (item.Badge > 0)
+                            {
+                                <span class="nav-dot"></span>
+                            }
+                        </span>
+                        <span class="nav-label when-open">@item.Label</span>
+                        @if (item.Badge > 0)
+                        {
+                            <span class="nav-badge when-open">@item.Badge</span>
+                        }
+                    </a>
+                }
+            </nav>
+
+            <div class="nav nav-bottom">
+                @if (!gated)
+                {
+                    <a class="nav-item @(ctrl == "Notifications" ? "active" : "")" asp-controller="Notifications" asp-action="Index" title="Notifications">
+                        <span class="nav-icon"><i data-lucide="bell"></i>@if (unread > 0) { <span class="nav-dot"></span> }</span>
+                        <span class="nav-label when-open">Notifications</span>
+                        @if (unread > 0)
+                        {
+                            <span class="nav-badge when-open">@unread</span>
+                        }
+                    </a>
+                }
+                <a class="nav-item @(ctrl == "Account" && act == "Settings" ? "active" : "")" asp-controller="Account" asp-action="Settings" title="Settings">
+                    <span class="nav-icon"><i data-lucide="user-cog"></i></span>
+                    <span class="nav-label when-open">Settings &amp; Profile</span>
+                </a>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="nav-item logout" title="Sign out">
+                        <span class="nav-icon"><i data-lucide="log-out"></i></span>
+                        <span class="nav-label when-open">Sign out</span>
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="main-col">
+            <span class="bg-blob b1" aria-hidden="true"></span>
+            <span class="bg-blob b2" aria-hidden="true"></span>
+
+            <header class="topbar">
+                <div class="accent-line"></div>
+                <div class="topbar-row">
+                    <button type="button" class="icon-btn menu-btn" data-drawer-open aria-label="Open menu"><i data-lucide="menu"></i></button>
+                    <nav class="breadcrumb" aria-label="Breadcrumb">
+                        AQUA<span class="sep">/</span><strong>@ViewData["Title"]</strong>
+                    </nav>
+
+                    @if (!gated)
+                    {
+                        <div class="search" data-search data-search-url="@Url.Action("Search", "Projects")" data-all-url="@Url.Action("Index", "Projects")">
+                            <i data-lucide="search"></i>
+                            <input type="search" placeholder="Search projects…" autocomplete="off" aria-label="Search projects" />
+                            <div class="search-drop" role="listbox" hidden></div>
+                        </div>
+                    }
+                    else
+                    {
+                        <span style="margin-left:auto"></span>
+                    }
+
+                    <div class="topbar-right">
+                        @if (!gated)
+                        {
+                            <a class="icon-btn" asp-controller="Messages" asp-action="Index" aria-label="Messages">
+                                <i data-lucide="mail"></i>
+                                @if (unreadMessages > 0)
+                                {
+                                    <span class="count-badge">@(unreadMessages > 99 ? "99+" : unreadMessages.ToString())</span>
+                                }
+                            </a>
+                            <a class="icon-btn" asp-controller="Notifications" asp-action="Index" aria-label="Notifications">
+                                <i data-lucide="bell"></i>
+                                @if (unread > 0)
+                                {
+                                    <span class="count-badge">@(unread > 99 ? "99+" : unread.ToString())</span>
+                                }
+                            </a>
+                            <span class="vdivider"></span>
+                        }
+                        <div class="user-menu">
+                            <button type="button" class="user-btn" data-usermenu aria-haspopup="true" aria-expanded="false">
+                                <span class="avatar">@UiHelpers.Initials(displayName)</span>
+                                <span class="user-meta">
+                                    <span class="user-name">@displayName</span>
+                                    <span class="role-chip">@roleLabel</span>
+                                </span>
+                                <i data-lucide="chevron-down" class="ico-16"></i>
+                            </button>
+                            <div class="user-drop" hidden>
+                                <a asp-controller="Account" asp-action="Settings"><i data-lucide="user-cog" class="ico-16"></i> Settings &amp; Profile</a>
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="danger"><i data-lucide="log-out" class="ico-16"></i> Sign out</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main id="main" class="content" tabindex="-1">
+                <div class="content-inner page-enter">
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-error" role="alert">
+                            <i data-lucide="alert-triangle"></i>
+                            <div class="alert-text">@TempData["Error"]</div>
+                        </div>
+                    }
+                    @RenderBody()
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <partial name="_Overlays" />
+
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
