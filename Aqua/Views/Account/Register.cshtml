@@ -1,0 +1,56 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Register your company";
+    Layout = "_PublicLayout";
+    var min = ViewData["MinPassword"] as int? ?? 8;
+}
+<div class="auth">
+    <partial name="_AuthSide" />
+    <div class="auth-right">
+        <div class="card auth-card page-enter">
+            <h2>Register your company</h2>
+            <p class="subtitle">You will verify your email, then an administrator approves your account.</p>
+
+            <form asp-action="Register" method="post" class="stack" novalidate>
+                <div asp-validation-summary="ModelOnly"></div>
+                <div class="field">
+                    <label asp-for="FullName" class="label"></label>
+                    <input asp-for="FullName" class="input" autocomplete="name" />
+                    <span asp-validation-for="FullName"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Email" class="label"></label>
+                    <input asp-for="Email" class="input" autocomplete="email" placeholder="name@company.rw" />
+                    <span asp-validation-for="Email"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="OrganizationName" class="label"></label>
+                    <input asp-for="OrganizationName" class="input" autocomplete="organization" />
+                    <span asp-validation-for="OrganizationName"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Password" class="label"></label>
+                    <div class="password-wrap">
+                        <input asp-for="Password" class="input" autocomplete="new-password" />
+                        <button type="button" class="password-toggle" data-password-toggle aria-label="Show password"><i data-lucide="eye"></i></button>
+                    </div>
+                    <span class="hint">At least <span class="mono">@min</span> characters.</span>
+                    <span asp-validation-for="Password"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="ConfirmPassword" class="label"></label>
+                    <input asp-for="ConfirmPassword" class="input" autocomplete="new-password" />
+                    <span asp-validation-for="ConfirmPassword"></span>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Create account</button>
+            </form>
+
+            <div class="auth-foot">
+                Already registered? <a asp-action="Login">Sign in</a>
+                &middot; <button type="button" class="link-btn" data-modal-open="helpDialog">Need help?</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
