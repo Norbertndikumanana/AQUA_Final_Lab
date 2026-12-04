@@ -1,0 +1,23 @@
+@model User
+@{
+    ViewData["Title"] = "Delete user";
+}
+<div class="narrow">
+    <a class="back-link" asp-controller="AppManagement" asp-action="Index" asp-route-tab="users"><i data-lucide="arrow-left" class="ico-16"></i> Back to users</a>
+    <div class="card">
+        <div class="card-head"><span class="icon-tile tone-danger"><i data-lucide="user-x"></i></span><h2 class="card-title">Delete “@Model.FullName”?</h2></div>
+        <div class="card-body">
+            <p class="text-2">If this user owns projects or has written decisions or notes, deletion is blocked &mdash; disable the account instead.</p>
+            <div class="field-tiles mb-2">
+                <div class="field-tile"><span class="label">Email</span><span class="value">@Model.Email</span></div>
+                <div class="field-tile"><span class="label">Role</span><span class="value">@Roles.Label(Model.Role)</span></div>
+                <div class="field-tile"><span class="label">Organization</span><span class="value">@(Model.OrganizationName ?? "-")</span></div>
+            </div>
+            <p class="warn-line"><i data-lucide="alert-circle"></i> This action cannot be undone.</p>
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="form-actions">
+                <a asp-controller="AppManagement" asp-action="Index" asp-route-tab="users" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-danger"><i data-lucide="trash-2"></i> Delete user</button>
+            </form>
+        </div>
+    </div>
+</div>
