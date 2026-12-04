@@ -1,0 +1,71 @@
+@model AppManagementViewModel
+@inject CurrentUser Me
+<div class="stack">
+    <!-- Pending registrations -->
+    <div class="card" style="border-color:var(--warning)">
+        <div class="card-head bordered"><span class="icon-tile tone-warning"><i data-lucide="user-plus"></i></span>
+            <h2 class="card-title">Pending registrations</h2><span class="count-pill tone-warning">@Model.PendingUsers.Count</span></div>
+        @if (!Model.PendingUsers.Any())
+        {
+            <div class="empty"><i data-lucide="user-check"></i><div class="empty-title">No registrations waiting</div><div class="empty-hint">Companies appear here after they verify their email.</div></div>
+        }
+        @foreach (var u in Model.PendingUsers)
+        {
+            <div class="queue-row">
+                <span class="avatar">@UiHelpers.Initials(u.FullName)</span>
+                <div class="q-main"><div class="q-title">@u.OrganizationName</div><div class="q-meta">@u.FullName &middot; @u.Email &middot; registered <span class="mono">@UiHelpers.TimeAgo(u.CreatedAt)</span></div></div>
+                <div class="q-actions">
+                    <button type="button" class="btn btn-reject btn-sm" data-modal-open="declineDialog" data-fill-id="@u.Id" data-fill-name="@u.OrganizationName">Decline</button>
+                    <form asp-action="ApproveRegistration" asp-route-id="@u.Id" method="post">
+                        <button type="submit" class="btn btn-approve btn-sm"><i data-lucide="check"></i> Approve</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Users -->
+    <div class="card">
+        <form asp-action="Index" method="get" class="table-tools">
+            <input type="hidden" name="tab" value="users" />
+            <div class="field" style="flex:1;min-width:220px">
+                <label class="label" for="search">Search</label>
+                <input id="search" name="search" value="@Model.Search" class="input" placeholder="Name, email or organization" />
+            </div>
+            <div class="row" style="align-self:flex-end">
+                <button type="submit" class="btn btn-secondary"><i data-lucide="search"></i> Search</button>
+                <a class="btn btn-primary" asp-controller="Users" asp-action="Create"><i data-lucide="user-plus"></i> New user</a>
+            </div>
+        </form>
+        <div class="table-wrap">
+            <table class="data stack-sm" id="usersTable" data-table>
+                <thead><tr><th data-sort>Name</th><th data-sort>Role</th><th data-sort>Account</th><th data-sort>Organization</th><th data-sort>Last login</th><th class="right">Actions</th></tr></thead>
+                <tbody>
+                    @foreach (var u in Model.Users)
+                    {
+                        <tr data-row>
+                            <td data-label="Name"><span class="row" style="gap:8px"><span class="avatar sm">@UiHelpers.Initials(u.FullName)</span><span><span class="cell-strong">@u.FullName</span><span class="small muted" style="display:block">@u.Email</span></span></span></td>
+                            <td data-label="Role"><span class="badge tone-@UiHelpers.RoleTone(u.Role)">@Roles.Label(u.Role)</span></td>
+                            <td data-label="Account"><span class="badge has-dot tone-@UiHelpers.AccountTone(u.AccountStatus, u.IsActive)">@(u.IsActive ? u.AccountStatus.DisplayName() : "Disabled")</span></td>
+                            <td data-label="Organization">@(u.OrganizationName ?? "-")</td>
+                            <td data-label="Last login" class="mono nowrap" data-value="@(u.LastLoginAt?.ToString("yyyyMMddHHmm") ?? "0")">@(u.LastLoginAt.HasValue ? UiHelpers.TimeAgo(u.LastLoginAt.Value) : "never")</td>
+                            <td class="actions">
+                                <a class="btn btn-ghost btn-sm btn-icon" asp-controller="Users" asp-action="Edit" asp-route-id="@u.Id" title="Edit" aria-label="Edit @u.FullName"><i data-lucide="pencil" class="ico-16"></i></a>
+                                @if (u.Id != Me.Id)
+                                {
+                                    <form asp-action="ToggleUser" asp-route-id="@u.Id" method="post" style="display:inline"
+                                          data-confirm="@(u.IsActive ? "Disable" : "Enable") the account of @u.FullName (@u.Email)?" data-confirm-title="@(u.IsActive ? "Disable" : "Enable") account" data-confirm-ok="@(u.IsActive ? "Disable" : "Enable")" data-confirm-reversible>
+                                        <button type="submit" class="btn btn-ghost btn-sm btn-icon" title="@(u.IsActive ? "Disable" : "Enable")" aria-label="@(u.IsActive ? "Disable" : "Enable") @u.FullName"><i data-lucide="@(u.IsActive ? "user-x" : "user-check")" class="ico-16"></i></button>
+                                    </form>
+                                    <a class="btn btn-ghost btn-sm btn-icon" asp-controller="Users" asp-action="Delete" asp-route-id="@u.Id" title="Delete" aria-label="Delete @u.FullName"><i data-lucide="trash-2" class="ico-16"></i></a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    <tr data-empty hidden><td colspan="6"><div class="empty"><i data-lucide="users"></i><div class="empty-title">No users found</div><div class="empty-hint">Try another search.</div></div></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<partial name="_DeclineModal" />
