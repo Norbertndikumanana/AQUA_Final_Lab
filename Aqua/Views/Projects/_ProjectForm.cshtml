@@ -1,0 +1,138 @@
+@model ProjectFormViewModel
+@using System.Text.Json
+@{
+    var isNew = Model.Id == 0;
+    var districtsJson = JsonSerializer.Serialize(RwandaLocations.Districts);
+    var sectorsJson = JsonSerializer.Serialize(RwandaLocations.Sectors);
+    var hasZip = Model.ExistingDocuments.Any(d => d.Kind == DocumentKind.Zip);
+}
+
+@if (Model.Missing.Any())
+{
+    <div class="checklist" role="alert">
+        <div class="cl-title"><i data-lucide="list-x" class="ico-16"></i> Please fix the following before continuing:</div>
+        <ul>
+            @foreach (var m in Model.Missing) { <li>@m</li> }
+        </ul>
+    </div>
+}
+
+<!-- 1. Basics -->
+<div class="form-section">
+    <h3><span class="num">1</span> Basics</h3>
+    <div class="form-grid">
+        <div class="field full">
+            <label asp-for="Title" class="label">Project title <span class="req">*</span></label>
+            <input asp-for="Title" class="input" maxlength="150" />
+            <span asp-validation-for="Title"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Category" class="label">Category <span class="req">*</span></label>
+            <select asp-for="Category" asp-items="Html.GetEnumSelectList<ProjectCategory>()" class="select"><option value="">Select a category</option></select>
+            <span asp-validation-for="Category"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Budget" class="label">Estimated budget (RWF)</label>
+            <input asp-for="Budget" class="input mono" placeholder="e.g. 25000000" />
+            <span asp-validation-for="Budget"></span>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Description -->
+<div class="form-section">
+    <h3><span class="num">2</span> Description</h3>
+    <div class="field">
+        <label asp-for="Description" class="label">What is the project about? <span class="req">*</span></label>
+        <textarea asp-for="Description" class="textarea" rows="6" maxlength="2000"></textarea>
+        <span asp-validation-for="Description"></span>
+    </div>
+</div>
+
+<!-- 3. Location (Rwanda) -->
+<div class="form-section">
+    <h3><span class="num">3</span> Location</h3>
+    <div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="field">
+            <label asp-for="Province" class="label">Province <span class="req">*</span></label>
+            <select asp-for="Province" class="select" data-province data-districts="@districtsJson" data-sectors="@sectorsJson">
+                <option value="">Select a province</option>
+                @foreach (var prov in RwandaLocations.Districts.Keys)
+                {
+                    <option value="@prov">@prov</option>
+                }
+            </select>
+            <span asp-validation-for="Province"></span>
+        </div>
+        <div class="field">
+            <label asp-for="District" class="label">District <span class="req">*</span></label>
+            <select asp-for="District" class="select" data-district data-value="@Model.District">
+                <option value="">Select a province first</option>
+                @if (!string.IsNullOrEmpty(Model.District))
+                {
+                    <option value="@Model.District" selected>@Model.District</option>
+                }
+            </select>
+            <span asp-validation-for="District"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Sector" class="label">Sector <span class="req">*</span></label>
+            <input asp-for="Sector" class="input" list="sectorOptions" autocomplete="off" />
+            <datalist id="sectorOptions"></datalist>
+            <span asp-validation-for="Sector"></span>
+        </div>
+    </div>
+</div>
+
+<!-- 4. Schedule -->
+<div class="form-section">
+    <h3><span class="num">4</span> Schedule</h3>
+    <div class="form-grid">
+        <div class="field">
+            <label asp-for="DueDate" class="label">Feedback due date <span class="req">*</span></label>
+            <input asp-for="DueDate" type="date" class="input mono" />
+            <span class="hint">Set automatically to today + 30 days. You can change it.</span>
+            <span asp-validation-for="DueDate"></span>
+        </div>
+        <div class="field">
+            <label asp-for="DurationMonths" class="label">Project duration (months)</label>
+            <input asp-for="DurationMonths" class="input mono" />
+            <span asp-validation-for="DurationMonths"></span>
+        </div>
+    </div>
+</div>
+
+<!-- 5. Documents -->
+<div class="form-section">
+    <h3><span class="num">5</span> Documents</h3>
+    <p class="small text-2">A <strong>ZIP package</strong> or a <strong>project link</strong> is required before submitting (at least one of the two).</p>
+    <div class="form-grid">
+        <div class="field full">
+            <span class="label">ZIP package @(hasZip ? "(upload to add another)" : "")</span>
+            <label class="dropzone">
+                <i data-lucide="file-archive"></i>
+                <strong>Drag the .zip here or click to browse</strong>
+                <span class="hint">One .zip file &middot; max 50 MB</span>
+                <input type="file" name="ZipFile" accept=".zip" />
+            </label>
+            <div class="selected-files"></div>
+            <span asp-validation-for="ZipFile"></span>
+        </div>
+        <div class="field full">
+            <label asp-for="ProjectLink" class="label">Or a project link</label>
+            <input asp-for="ProjectLink" class="input" placeholder="https://" />
+            <span asp-validation-for="ProjectLink"></span>
+        </div>
+        <div class="field full">
+            <span class="label">Extra supporting documents (optional)</span>
+            <label class="dropzone">
+                <i data-lucide="upload-cloud"></i>
+                <strong>Drag files here or click to browse</strong>
+                <span class="hint">PDF, Word, Excel, JPG, PNG &middot; max 10 MB each</span>
+                <input type="file" name="Files" multiple accept="@FileStorage.AcceptAttribute" />
+            </label>
+            <div class="selected-files"></div>
+            <span asp-validation-for="Files"></span>
+        </div>
+    </div>
+</div>
