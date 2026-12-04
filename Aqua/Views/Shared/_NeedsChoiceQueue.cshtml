@@ -1,0 +1,40 @@
+@model List<Project>
+@* "Needs your choice" — Division Manager intake. Two buttons on the row, never hidden in a menu. *@
+<div class="card">
+    <div class="card-head bordered">
+        <span class="icon-tile tone-warning"><i data-lucide="inbox"></i></span>
+        <h2 class="card-title">Needs your choice</h2>
+        <span class="count-pill tone-warning">@Model.Count</span>
+        <span class="card-action small muted">Review personally or assign reviewers</span>
+    </div>
+    @if (!Model.Any())
+    {
+        <div class="empty"><i data-lucide="check-circle-2"></i><div class="empty-title">Nothing waiting for intake</div><div class="empty-hint">New submissions appear here.</div></div>
+    }
+    @foreach (var p in Model)
+    {
+        <div class="queue-row">
+            <code>@p.ReferenceNumber</code>
+            <div class="q-main">
+                <a class="q-title" asp-controller="Projects" asp-action="Details" asp-route-id="@p.Id">@p.Title</a>
+                <div class="q-meta">@(p.Organization?.OrganizationName ?? "-") &middot; submitted <span class="mono">@(p.SubmittedAt?.ToString("dd MMM yyyy"))</span>
+                    @if (p.ReviewCycle > 1) { <span class="badge tone-warning">Resubmission &middot; cycle @p.ReviewCycle</span> }
+                    @if (p.IsOverdue) { <span class="overdue">&middot; overdue</span> }
+                </div>
+            </div>
+            <div class="q-actions">
+                <form asp-controller="Projects" asp-action="ReviewPersonally" asp-route-id="@p.Id" method="post"
+                      data-confirm="Review @p.ReferenceNumber “@p.Title” personally? You will give the final decision without reviewers."
+                      data-confirm-title="Review personally" data-confirm-ok="Review personally" data-confirm-reversible>
+                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                    <button type="submit" class="btn btn-secondary btn-sm"><i data-lucide="user"></i> Review</button>
+                </form>
+                <button type="button" class="btn btn-assign btn-sm" data-modal-open="assignDialog"
+                        data-fill-id="@p.Id" data-fill-ref="@p.ReferenceNumber"
+                        data-current="@string.Join(",", p.Reviewers.Select(r => r.ReviewerId))">
+                    <i data-lucide="user-plus"></i> Assign
+                </button>
+            </div>
+        </div>
+    }
+</div>
