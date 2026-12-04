@@ -1,0 +1,42 @@
+@model List<ChartSlice>
+@{
+    // Hand-drawn SVG donut: each slice is a circle with a dash of the right length
+    const double r = 52;
+    var circumference = 2 * Math.PI * r;
+    var total = Model.Sum(s => s.Value);
+    double offset = 0;
+    var colours = new Dictionary<string, string>
+    {
+        ["accent"] = "var(--accent)", ["success"] = "var(--success)", ["warning"] = "var(--warning)",
+        ["danger"] = "var(--danger)", ["info"] = "var(--info)", ["neutral"] = "var(--neutral)"
+    };
+}
+<div class="donut-wrap">
+    <svg class="donut" viewBox="0 0 140 140" role="img" aria-label="Donut chart">
+        <circle cx="70" cy="70" r="@r" fill="none" stroke="var(--hover)" stroke-width="16" />
+        @if (total > 0)
+        {
+            foreach (var s in Model.Where(s => s.Value > 0))
+            {
+                var length = circumference * s.Value / total;
+                <circle cx="70" cy="70" r="@r" fill="none" stroke="@colours[s.Tone]" stroke-width="16"
+                        stroke-dasharray="@length.ToString("0.##") @((circumference - length).ToString("0.##"))"
+                        stroke-dashoffset="@((-offset).ToString("0.##"))"
+                        transform="rotate(-90 70 70)">
+                    <title>@s.Label: @s.Value</title>
+                </circle>
+                offset += length;
+            }
+        }
+        <text class="donut-center" x="70" y="72" text-anchor="middle">@total</text>
+        <text class="donut-sub" x="70" y="90" text-anchor="middle">TOTAL</text>
+    </svg>
+    <div class="legend">
+        @foreach (var s in Model)
+        {
+            <div class="legend-item tone-@s.Tone">
+                <span class="swatch"></span> @s.Label <span class="mono">@s.Value</span>
+            </div>
+        }
+    </div>
+</div>
