@@ -1,0 +1,22 @@
+@model StatCardModel
+@{
+    var isNumber = int.TryParse(Model.Value, out var number);
+}
+@if (!string.IsNullOrEmpty(Model.Href))
+{
+    <a class="card stat-card lift tone-@Model.Tone @(Model.Active ? "metric-active" : "")" href="@Model.Href" style="display:block;color:inherit" aria-pressed="@(Model.Active ? "true" : "false")">
+        <div class="stat-label">@Model.Label</div>
+        <div class="stat-value" data-count="@(isNumber ? number.ToString() : null)">@Model.Value</div>
+        <span class="stat-icon"><i data-lucide="@Model.Icon"></i></span>
+        @if (!string.IsNullOrEmpty(Model.Hint)) { <div class="stat-hint">@Model.Hint</div> }
+    </a>
+}
+else
+{
+    <div class="card stat-card lift tone-@Model.Tone">
+        <div class="stat-label">@Model.Label</div>
+        <div class="stat-value" data-count="@(isNumber ? number.ToString() : null)">@Model.Value</div>
+        <span class="stat-icon"><i data-lucide="@Model.Icon"></i></span>
+        @if (!string.IsNullOrEmpty(Model.Hint)) { <div class="stat-hint">@Model.Hint</div> }
+    </div>
+}
