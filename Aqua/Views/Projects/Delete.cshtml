@@ -1,0 +1,26 @@
+@model Project
+@{
+    ViewData["Title"] = "Delete Project";
+}
+<div class="narrow">
+    <a class="back-link" asp-action="Details" asp-route-id="@Model.Id"><i data-lucide="arrow-left" class="ico-16"></i> Back to project</a>
+    <div class="card">
+        <div class="card-head">
+            <span class="icon-tile tone-danger"><i data-lucide="trash-2"></i></span>
+            <h2 class="card-title">Delete “@Model.Title”?</h2>
+        </div>
+        <div class="card-body">
+            <p class="text-2">This permanently deletes the project, its <strong class="mono">@Model.Documents.Count</strong> document(s) and its review comments.</p>
+            <div class="field-tiles mb-2">
+                <div class="field-tile"><span class="label">Reference</span><span class="value mono">@Model.ReferenceNumber</span></div>
+                <div class="field-tile"><span class="label">Organisation</span><span class="value">@(Model.Organization?.OrganizationName ?? "-")</span></div>
+                <div class="field-tile"><span class="label">Status</span><span class="value"><partial name="_StatusBadge" model="Model" /></span></div>
+            </div>
+            <p class="warn-line"><i data-lucide="alert-circle"></i> This action cannot be undone.</p>
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="form-actions">
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-danger"><i data-lucide="trash-2"></i> Delete project</button>
+            </form>
+        </div>
+    </div>
+</div>
