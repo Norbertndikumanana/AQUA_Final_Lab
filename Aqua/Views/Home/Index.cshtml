@@ -1,0 +1,199 @@
+@model LandingViewModel
+@{
+    ViewData["Title"] = "Welcome";
+    Layout = "_PublicLayout";
+}
+<header class="landing-nav">
+    <span class="logo">
+        <span class="logo-mark"><i data-lucide="droplets"></i></span>
+        <span class="logo-text">AQUA<small>@Model.BoardName</small></span>
+    </span>
+    <nav class="landing-links">
+        <a href="#how">How it works</a>
+        <a href="#roles">Who it is for</a>
+        <a href="#features">Features</a>
+        <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-secondary btn-sm" asp-controller="Account" asp-action="Login">Sign in</a>
+</header>
+
+<section class="split-hero page-enter">
+    <div>
+        <div class="eyebrow">@Model.BoardName &middot; Project review platform</div>
+        <h1 class="display">Submit. Review. <em>Decide</em> &mdash; with every step on record.</h1>
+        <p class="lead">
+            Companies submit their projects online. The Division Manager chooses who reviews each one,
+            reviewers give a written technical opinion, and the Division Manager makes the final call.
+            Every step is timestamped and visible.
+        </p>
+        <div class="row wrap">
+            <a class="btn btn-primary" style="height:46px;padding:0 22px" asp-controller="Account" asp-action="Login"><i data-lucide="log-in"></i> Sign in</a>
+            <a class="btn btn-secondary" style="height:46px;padding:0 22px" asp-controller="Account" asp-action="Register"><i data-lucide="building-2"></i> Register your company</a>
+        </div>
+        <div class="feature-chips">
+            <span class="chip"><i data-lucide="folder-kanban"></i> Project Management</span>
+            <span class="chip"><i data-lucide="git-pull-request-arrow"></i> Structured Review Workflow</span>
+            <span class="chip"><i data-lucide="shield-check"></i> Secure Document Handling</span>
+        </div>
+    </div>
+
+    <div class="dash-mock" role="img" aria-label="Preview of the AQUA project dashboard">
+        <aside class="dm-side">
+            <span class="dm-logo"><i data-lucide="droplets"></i></span>
+            <i data-lucide="layout-dashboard" class="on"></i>
+            <i data-lucide="folder-kanban"></i>
+            <i data-lucide="clipboard-check"></i>
+            <i data-lucide="bar-chart-3"></i>
+            <i data-lucide="settings"></i>
+        </aside>
+        <div class="dm-main">
+            <div class="dm-top"><strong>Project Portfolio</strong><span class="dm-btn">+ New Project</span></div>
+            <div class="dm-stats">
+                <div><small>Submitted</small><b data-count="@Model.Projects">@Model.Projects</b></div>
+                <div><small>In review</small><b>&bull;</b></div>
+                <div><small>Approved</small><b class="ok" data-count="@Model.Approved">@Model.Approved</b></div>
+                <div><small>Returned</small><b class="warn">&bull;</b></div>
+            </div>
+            <div class="dm-panel">
+                <h5>Review pipeline</h5>
+                <div class="dm-bar"><span style="width:62%">Submitted</span></div>
+                <div class="dm-bar"><span style="width:48%">Assigned</span></div>
+                <div class="dm-bar"><span style="width:34%">Technical review</span></div>
+                <div class="dm-bar"><span style="width:20%" class="ok">Final decision</span></div>
+            </div>
+            <div class="dm-row">
+                <div class="dm-panel">
+                    <h5>Recent activity</h5>
+                    <p><i class="dot"></i> Project submitted</p>
+                    <p><i class="dot"></i> Reviewer assigned</p>
+                    <p><i class="dot ok"></i> Project approved</p>
+                </div>
+                <div class="dm-panel">
+                    <h5>Approvals</h5>
+                    <p>Awaiting final decision <em>Due today</em></p>
+                    <p>Needs reviewer choice <em>1 day</em></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="band" id="how">
+    <div class="wrap-1300">
+        <div class="section-head">
+            <div class="eyebrow">How it works</div>
+            <h2 class="display">Three steps from submission to decision</h2>
+            <p class="text-2">A simple, fixed process so every company knows where its project stands.</p>
+        </div>
+        <div class="steps-strip stagger">
+            <div class="card step-card">
+                <span class="step-num">01</span>
+                <h3>Submit</h3>
+                <p>Your company files a project with its details, a ZIP package or a link, and supporting documents.</p>
+                <span class="arrow"><i data-lucide="arrow-right" class="ico-16"></i></span>
+            </div>
+            <div class="card step-card">
+                <span class="step-num">02</span>
+                <h3>Assign</h3>
+                <p>The Division Manager reviews it personally or assigns one or two technical reviewers.</p>
+                <span class="arrow"><i data-lucide="arrow-right" class="ico-16"></i></span>
+            </div>
+            <div class="card step-card">
+                <span class="step-num">03</span>
+                <h3>Decide</h3>
+                <p>Reviewers decide internally with a reason. The Division Manager gives the final approval or returns it.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="band band-tint" id="roles">
+    <div class="wrap-1300">
+        <div class="section-head">
+            <div class="eyebrow">Who it is for</div>
+            <h2 class="display">One platform, three roles</h2>
+        </div>
+        <div class="grid-3">
+            <div class="card info-card">
+                <span class="icon-tile"><i data-lucide="building-2"></i></span>
+                <h3>Companies</h3>
+                <p>Register, submit projects and documents, and follow the status of every submission.</p>
+            </div>
+            <div class="card info-card">
+                <span class="icon-tile"><i data-lucide="clipboard-check"></i></span>
+                <h3>Reviewers</h3>
+                <p>Receive assigned projects, read the documents and give a written technical opinion.</p>
+            </div>
+            <div class="card info-card">
+                <span class="icon-tile"><i data-lucide="gavel"></i></span>
+                <h3>Division Manager</h3>
+                <p>Chooses who reviews each project and makes the final approval or returns it with reasons.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="band" id="features">
+    <div class="wrap-1300">
+        <div class="section-head">
+            <div class="eyebrow">Features</div>
+            <h2 class="display">Built for a clear, accountable review</h2>
+        </div>
+        <div class="grid-3">
+            <div class="feature"><i data-lucide="folder-kanban"></i><div><h4>Project management</h4><p>All your submissions and their documents in one place.</p></div></div>
+            <div class="feature"><i data-lucide="git-pull-request-arrow"></i><div><h4>Structured workflow</h4><p>Submit, assign, review, decide &mdash; the same steps every time.</p></div></div>
+            <div class="feature"><i data-lucide="shield-check"></i><div><h4>Secure documents</h4><p>Files are visible only to your company, the reviewers and the manager.</p></div></div>
+            <div class="feature"><i data-lucide="history"></i><div><h4>Full audit trail</h4><p>Every action is timestamped and recorded in the activity log.</p></div></div>
+            <div class="feature"><i data-lucide="bell"></i><div><h4>Notifications</h4><p>Get told when a project is assigned, reviewed or decided.</p></div></div>
+            <div class="feature"><i data-lucide="message-square"></i><div><h4>Messages</h4><p>Talk to the people handling your project without leaving the platform.</p></div></div>
+        </div>
+    </div>
+</section>
+
+<section class="band band-tint" id="faq">
+    <div class="wrap-1300 faq-wrap">
+        <div class="section-head">
+            <div class="eyebrow">FAQ</div>
+            <h2 class="display">Common questions</h2>
+        </div>
+        <details class="faq-item"><summary>Who can register?</summary><p>Any company that wants to submit a project for review. New accounts may need approval before they can sign in.</p></details>
+        <details class="faq-item"><summary>What can I upload?</summary><p>Project details, a ZIP package or a link, and supporting documents.</p></details>
+        <details class="faq-item"><summary>Who sees my documents?</summary><p>Only your company, the assigned reviewers and the Division Manager.</p></details>
+        <details class="faq-item"><summary>How do I know the result?</summary><p>You are notified, and the project page shows the decision and the reasons.</p></details>
+    </div>
+</section>
+
+<section class="cta-band">
+    <div class="wrap-1300 cta-inner">
+        <div>
+            <h2 class="display">Ready to submit your project?</h2>
+            <p>Create a company account in a few minutes.</p>
+        </div>
+        <div class="row wrap">
+            <a class="btn btn-primary" style="height:46px;padding:0 22px" asp-controller="Account" asp-action="Register">Register your company</a>
+            <a class="btn btn-secondary" style="height:46px;padding:0 22px" asp-controller="Account" asp-action="Login">Sign in</a>
+        </div>
+    </div>
+</section>
+
+<footer class="site-footer">
+    <div class="inner">
+        <span><strong>@Model.BoardName</strong> &middot; AQUA Project Review &middot; Official government platform</span>
+        <span>
+            <a href="#" data-modal-open="privacyDialog">Privacy</a>
+            <a href="#" data-modal-open="privacyDialog">Terms</a>
+        </span>
+    </div>
+</footer>
+
+<dialog class="modal" id="privacyDialog" aria-labelledby="privacyTitle">
+    <div class="modal-head">
+        <span class="icon-tile"><i data-lucide="shield-check"></i></span>
+        <h2 class="modal-title" id="privacyTitle">Privacy &amp; terms</h2>
+    </div>
+    <div class="modal-body">
+        <p class="text-2">Information you submit is used only to evaluate your project. Your documents are visible to your company,
+            the assigned reviewers and the Division Manager. Every action is recorded in the audit log.</p>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-primary" data-modal-close>Close</button></div>
+</dialog>
