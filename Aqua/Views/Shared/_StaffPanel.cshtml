@@ -1,0 +1,28 @@
+@model List<StaffRow>
+@* Staff / reviewer performance: assigned, decided, pending *@
+<div class="card">
+    <div class="card-head bordered"><span class="icon-tile tone-info"><i data-lucide="users"></i></span><h2 class="card-title">Staff Overview</h2></div>
+    @if (!Model.Any())
+    {
+        <div class="empty"><i data-lucide="user-x"></i><div class="empty-title">No reviewers yet</div><div class="empty-hint">Add users with the Reviewer role in App Management.</div></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data">
+                <thead><tr><th>Reviewer</th><th class="right">Assigned</th><th class="right">Decided</th><th class="right">Pending</th></tr></thead>
+                <tbody>
+                    @foreach (var s in Model)
+                    {
+                        <tr>
+                            <td><span class="row" style="gap:8px"><span class="avatar sm">@UiHelpers.Initials(s.Name)</span><span>@s.Name<span class="small muted" style="display:block"><span class="mono">@s.Rate</span>% complete</span></span></span></td>
+                            <td class="right mono">@s.Assigned</td>
+                            <td class="right mono">@s.Decided</td>
+                            <td class="right mono @(s.Pending > 0 ? "overdue" : "")" style="@(s.Pending > 0 ? "color:var(--warning)" : "")">@s.Pending</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
