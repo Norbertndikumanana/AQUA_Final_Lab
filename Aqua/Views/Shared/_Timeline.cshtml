@@ -1,0 +1,47 @@
+@model List<ActivityLog>
+@* Every step as a timestamped entry with the actor's name *@
+@{
+    string ToneFor(string action) => action switch
+    {
+        "Final approval" or "Internal approval" => "success",
+        "Final rejection" or "Internal rejection" or "Project deleted" => "danger",
+        "Submitted" or "Resubmitted" => "warning",
+        "Assigned" or "Reviewers changed" or "Review personally" => "info",
+        "Archived" => "grey",
+        "Created" or "Edited" => "neutral",
+        _ => "accent"
+    };
+    var showProject = ViewData["ShowProject"] as bool? ?? false;
+}
+@if (!Model.Any())
+{
+    <div class="empty">
+        <i data-lucide="history"></i>
+        <div class="empty-title">No activity yet</div>
+        <div class="empty-hint">Every step will be recorded here with who did it and when.</div>
+    </div>
+}
+else
+{
+    <div class="card-body timeline stagger">
+        @foreach (var a in Model)
+        {
+            <div class="tl-item tone-@ToneFor(a.Action)">
+                <div class="tl-head">
+                    <span>
+                        <span class="tl-who">@(a.User?.FullName ?? "System")</span> &middot; @a.Action
+                        @if (showProject && a.Project != null)
+                        {
+                            <a class="mono small" asp-controller="Projects" asp-action="Details" asp-route-id="@a.ProjectId">@a.Project.ReferenceNumber</a>
+                        }
+                    </span>
+                    <span class="tl-date" title="@a.CreatedAt.ToString("dd MMM yyyy HH:mm")">@a.CreatedAt.ToString("dd MMM, HH:mm")</span>
+                </div>
+                @if (!string.IsNullOrEmpty(a.Details))
+                {
+                    <div class="tl-text">@a.Details</div>
+                }
+            </div>
+        }
+    </div>
+}
