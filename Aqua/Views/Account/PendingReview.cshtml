@@ -1,0 +1,13 @@
+@{
+    ViewData["Title"] = "Pending admin approval";
+    Layout = "_PublicLayout";
+}
+<div class="status-page page-enter">
+    <div class="card status-card">
+        <span class="icon-tile tone-warning"><i data-lucide="hourglass"></i></span>
+        <h1>Pending admin approval</h1>
+        <p>Your email is verified. An administrator now checks your company's registration. You will receive an email
+            as soon as your account is approved &mdash; then sign in and submit your first project.</p>
+        <a class="btn btn-secondary" asp-controller="Home" asp-action="Index"><i data-lucide="home"></i> Back to the home page</a>
+    </div>
+</div>
