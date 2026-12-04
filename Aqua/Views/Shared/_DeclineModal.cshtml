@@ -1,0 +1,21 @@
+@* Decline a pending registration (reason required). Open with data-modal-open="declineDialog" data-fill-id data-fill-name *@
+<dialog class="modal" id="declineDialog" aria-labelledby="declineTitle">
+    <form asp-controller="AppManagement" asp-action="DeclineRegistration" method="post">
+        <input type="hidden" name="id" data-fill="id" />
+        <div class="modal-head">
+            <span class="icon-tile tone-danger"><i data-lucide="user-x"></i></span>
+            <h2 class="modal-title" id="declineTitle">Decline <span data-fill="name"></span>?</h2>
+        </div>
+        <div class="modal-body">
+            <div class="field">
+                <label class="label" for="declineReason">Reason (sent to the company) <span class="req">*</span></label>
+                <textarea id="declineReason" name="reason" class="textarea" rows="3" maxlength="500" required></textarea>
+            </div>
+            <p class="warn-line mt-1"><i data-lucide="alert-circle"></i> The registration is removed. This cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+            <button type="submit" class="btn btn-danger">Decline registration</button>
+        </div>
+    </form>
+</dialog>
