@@ -1,0 +1,12 @@
+@{
+    ViewData["Title"] = "Maintenance";
+    Layout = "_PublicLayout";
+}
+<div class="status-page page-enter">
+    <div class="card status-card">
+        <span class="icon-tile tone-warning"><i data-lucide="wrench"></i></span>
+        <h1>We'll be back shortly</h1>
+        <p>AQUA is in maintenance mode while an administrator updates the system. Your projects and documents are safe.</p>
+        <a class="btn btn-secondary" asp-controller="Account" asp-action="Login">Administrator sign in</a>
+    </div>
+</div>
