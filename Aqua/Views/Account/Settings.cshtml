@@ -1,0 +1,121 @@
+@model SettingsPageViewModel
+@inject CurrentUser Me
+@{
+    ViewData["Title"] = "Settings & Profile";
+    var u = Model.User;
+}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Account</div>
+        <h1 class="page-title">Settings &amp; Profile</h1>
+        <p class="subtitle">Your details, password, language and sign-in security.</p>
+    </div>
+</div>
+
+<div class="grid grid-main-rail">
+    <div class="stack">
+        <!-- Profile -->
+        <div class="card">
+            <div class="card-head"><span class="icon-tile"><i data-lucide="user"></i></span><h2 class="card-title">Profile</h2></div>
+            <form asp-action="UpdateProfile" method="post" class="card-body">
+                <div asp-validation-summary="ModelOnly"></div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label asp-for="Profile.FullName" class="label">Full name</label>
+                        <input asp-for="Profile.FullName" class="input" />
+                        <span asp-validation-for="Profile.FullName"></span>
+                    </div>
+                    <div class="field">
+                        <label class="label" for="emailRo">Email</label>
+                        <input id="emailRo" class="input" value="@u.Email" readonly />
+                    </div>
+                    <div class="field">
+                        <label asp-for="Profile.OrganizationName" class="label">Organization</label>
+                        <input asp-for="Profile.OrganizationName" class="input" />
+                        <span asp-validation-for="Profile.OrganizationName"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Profile.PhoneNumber" class="label">Phone number</label>
+                        <input asp-for="Profile.PhoneNumber" class="input" />
+                        <span asp-validation-for="Profile.PhoneNumber"></span>
+                    </div>
+                </div>
+                <div class="form-actions"><button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save profile</button></div>
+            </form>
+        </div>
+
+        <!-- Password -->
+        @if (Me.Has(Permissions.ChangePassword))
+        {
+            <div class="card">
+                <div class="card-head"><span class="icon-tile tone-warning"><i data-lucide="key-round"></i></span><h2 class="card-title">Change password</h2></div>
+                <form asp-action="ChangePassword" method="post" class="card-body">
+                    <div class="form-grid">
+                        <div class="field full">
+                            <label asp-for="Password.CurrentPassword" class="label">Current password</label>
+                            <input asp-for="Password.CurrentPassword" class="input" autocomplete="current-password" />
+                            <span asp-validation-for="Password.CurrentPassword"></span>
+                        </div>
+                        <div class="field">
+                            <label asp-for="Password.NewPassword" class="label">New password</label>
+                            <input asp-for="Password.NewPassword" class="input" autocomplete="new-password" />
+                            <span class="hint">At least <span class="mono">@Model.MinPasswordLength</span> characters.</span>
+                            <span asp-validation-for="Password.NewPassword"></span>
+                        </div>
+                        <div class="field">
+                            <label asp-for="Password.ConfirmPassword" class="label">Confirm new password</label>
+                            <input asp-for="Password.ConfirmPassword" class="input" autocomplete="new-password" />
+                            <span asp-validation-for="Password.ConfirmPassword"></span>
+                        </div>
+                    </div>
+                    <div class="form-actions"><button type="submit" class="btn btn-primary"><i data-lucide="key-round"></i> Change password</button></div>
+                </form>
+            </div>
+        }
+
+        <!-- Preferences -->
+        <div class="card">
+            <div class="card-head"><span class="icon-tile tone-info"><i data-lucide="sliders-horizontal"></i></span><h2 class="card-title">Language &amp; security</h2></div>
+            <form asp-action="UpdatePreferences" method="post" class="card-body">
+                <div class="toggle-row">
+                    <div><span class="t-label">Language</span><span class="hint">Language preference for your account.</span></div>
+                    <div class="radio-group" role="radiogroup" aria-label="Language">
+                        <label><input type="radio" name="language" value="en" checked="@(u.Language == "en")" /> English</label>
+                        <label><input type="radio" name="language" value="rw" checked="@(u.Language == "rw")" /> Kinyarwanda</label>
+                        <label><input type="radio" name="language" value="fr" checked="@(u.Language == "fr")" /> Français</label>
+                    </div>
+                </div>
+                <div class="toggle-row">
+                    <div><span class="t-label">Two-step sign-in by email (MFA)</span><span class="hint">After your password, we email you a 6-digit code.</span></div>
+                    <span class="toggle"><input type="checkbox" name="mfaEnabled" value="true" checked="@u.MfaEnabled" aria-label="Two-step sign-in" /><span class="track"></span></span>
+                </div>
+                <div class="form-actions"><button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save preferences</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Account summary -->
+    <div class="stack">
+        <div class="card">
+            <div class="card-body" style="text-align:center">
+                <span class="avatar lg" style="width:64px;height:64px;font-size:22px;margin:4px auto 10px">@UiHelpers.Initials(u.FullName)</span>
+                <div style="font-weight:800;font-size:16px">@u.FullName</div>
+                <div class="small text-2">@u.Email</div>
+                <div class="mt-1"><span class="badge tone-@UiHelpers.RoleTone(u.Role)">@Roles.Label(u.Role)</span></div>
+            </div>
+            <div class="card-body" style="border-top:1px solid var(--border)">
+                <dl class="dl">
+                    <dt>Organization</dt><dd>@(u.OrganizationName ?? "-")</dd>
+                    <dt>Status</dt><dd><span class="badge has-dot tone-@UiHelpers.AccountTone(u.AccountStatus, u.IsActive)">@u.AccountStatus.DisplayName()</span></dd>
+                    <dt>Member since</dt><dd class="mono">@u.CreatedAt.ToString("dd MMM yyyy")</dd>
+                    <dt>Last sign-in</dt><dd class="mono">@(u.LastLoginAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</dd>
+                </dl>
+            </div>
+        </div>
+        <form asp-action="Logout" method="post">
+            <button type="submit" class="btn btn-reject btn-block"><i data-lucide="log-out"></i> Sign out</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
