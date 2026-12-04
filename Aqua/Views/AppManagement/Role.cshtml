@@ -1,0 +1,68 @@
+@model RoleFormViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "New role" : "Role " + Model.Name;
+    var readOnly = Model.IsBase;
+}
+<div class="narrow">
+    <a class="back-link" asp-action="Index" asp-route-tab="roles"><i data-lucide="arrow-left" class="ico-16"></i> Back to roles</a>
+    <div class="page-header">
+        <div>
+            <div class="eyebrow">Roles</div>
+            <h1 class="page-title">@(Model.Id == 0 ? "New custom role" : Roles.Label(Model.Name ?? ""))</h1>
+            <p class="subtitle">@(readOnly ? "Base roles are fixed. Use per-user overrides in the user editor to adjust one person." : "Tick the permissions this role gives.")</p>
+        </div>
+    </div>
+
+    <form asp-action="Role" method="post" class="card">
+        <input type="hidden" asp-for="Id" />
+        <div class="card-body stack">
+            <div asp-validation-summary="ModelOnly"></div>
+            <div class="form-grid">
+                @if (readOnly)
+                {
+                    <div class="field"><span class="label">Role name</span><input class="input" value="@Model.Name" readonly /></div>
+                    <div class="field"><span class="label">Description</span><input class="input" value="@Model.Description" readonly /></div>
+                }
+                else
+                {
+                    <div class="field">
+                        <label asp-for="Name" class="label">Role name <span class="req">*</span></label>
+                        <input asp-for="Name" class="input" />
+                        <span asp-validation-for="Name"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Description" class="label">Description</label>
+                        <input asp-for="Description" class="input" />
+                    </div>
+                }
+            </div>
+
+            <div>
+                <div class="section-label">Permissions</div>
+                <span asp-validation-for="Permissions"></span>
+                <div class="perm-grid">
+                    @foreach (var module in Permissions.All.GroupBy(p => p.Module))
+                    {
+                        <div class="perm-group">
+                            <div class="section-label">@module.Key</div>
+                            @foreach (var perm in module)
+                            {
+                                <label class="check">
+                                    <input type="checkbox" name="Permissions" value="@perm.Key" checked="@Model.Permissions.Contains(perm.Key)" disabled="@readOnly" />
+                                    @perm.Label
+                                </label>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        @if (!readOnly)
+        {
+            <div class="sticky-actions">
+                <a asp-action="Index" asp-route-tab="roles" class="btn btn-ghost">Cancel</a>
+                <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save role</button>
+            </div>
+        }
+    </form>
+</div>
