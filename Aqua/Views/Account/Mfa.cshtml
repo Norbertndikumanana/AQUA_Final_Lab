@@ -1,0 +1,25 @@
+@model CodeViewModel
+@{
+    ViewData["Title"] = "Sign-in code";
+    Layout = "_PublicLayout";
+}
+<div class="status-page page-enter">
+    <div class="card status-card" style="max-width:440px">
+        <span class="icon-tile"><i data-lucide="shield-check"></i></span>
+        <h1>Enter your sign-in code</h1>
+        <p>Two-step sign-in is on. We sent a 6-digit code to <strong>@Model.Email</strong>.</p>
+        @if (!string.IsNullOrEmpty(Model.DevCode))
+        {
+            <div class="dev-hint">Development mode, email is off: your code is <span class="mono">@Model.DevCode</span></div>
+        }
+        <form asp-action="Mfa" method="post" class="stack" style="text-align:left">
+            <div class="field">
+                <label asp-for="Code" class="label">6-digit code</label>
+                <input asp-for="Code" class="input code-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" autofocus />
+                <span asp-validation-for="Code"></span>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Continue</button>
+        </form>
+        <p class="mt-2 mb-0"><a asp-action="Login" class="small">Back to sign in</a></p>
+    </div>
+</div>
