@@ -1,0 +1,33 @@
+@model AppManagementViewModel
+<div class="card">
+    <div class="card-head bordered"><span class="icon-tile tone-purple"><i data-lucide="shield"></i></span><h2 class="card-title">Roles</h2>
+        <a class="card-action btn btn-primary btn-sm" asp-action="Role"><i data-lucide="plus"></i> New custom role</a></div>
+    <div class="card-body small text-2" style="padding-bottom:0">Base roles are fixed. Create custom roles from permission checkboxes; give single users extra (grant) or fewer (deny) permissions from the user editor.</div>
+    <div class="table-wrap">
+        <table class="data stack-sm">
+            <thead><tr><th>Role</th><th>Permissions</th><th class="right">Users</th><th class="right">Actions</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.Roles)
+                {
+                    <tr>
+                        <td data-label="Role"><span class="badge tone-@UiHelpers.RoleTone(r.Name)">@Roles.Label(r.Name)</span>
+                            @if (r.IsBase) { <span class="badge tone-neutral">Base</span> }
+                            <span class="small muted" style="display:block;margin-top:4px">@r.Description</span></td>
+                        <td data-label="Permissions" class="small">@string.Join(" · ", r.PermissionList().Select(Permissions.Label))</td>
+                        <td data-label="Users" class="right mono">@Model.RoleUserCounts.GetValueOrDefault(r.Name)</td>
+                        <td class="actions">
+                            <a class="btn btn-ghost btn-sm" asp-action="Role" asp-route-id="@r.Id">@(r.IsBase ? "View" : "Edit")</a>
+                            @if (!r.IsBase)
+                            {
+                                <form asp-action="DeleteRole" asp-route-id="@r.Id" method="post" style="display:inline"
+                                      data-confirm="Delete the role “@r.Name”?" data-confirm-title="Delete role" data-confirm-ok="Delete">
+                                    <button type="submit" class="btn btn-ghost btn-sm btn-icon" aria-label="Delete role @r.Name"><i data-lucide="trash-2" class="ico-16"></i></button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
