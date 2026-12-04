@@ -1,0 +1,296 @@
+@model DashboardViewModel
+@inject CurrentUser Me
+@{
+    ViewData["Title"] = "Dashboard";
+    var isDM = Me.Has(Permissions.FinalDecision);
+    var isReviewer = Me.Has(Permissions.Review) && !isDM;
+    var isExternal = Me.Has(Permissions.SubmitProjects) && !Me.Has(Permissions.ViewAllProjects) && !Me.Has(Permissions.Review);
+    var isAdmin = Me.Has(Permissions.ManageUsers);
+    var isOversight = Me.Has(Permissions.ViewAllProjects) && !isDM;   // Super Reviewer, Admin
+    var firstName = (Me.User?.FullName ?? "").Split(' ').FirstOrDefault();
+    var projectsUrl = Url.Action("Index", "Projects");
+
+    var subtitle = isDM ? "Make the intake choice on new submissions and give final decisions."
+        : isReviewer ? "Write your internal decision, with a reason, on each assigned docket."
+        : isExternal ? "Track your submissions and resubmit anything that was returned."
+        : isAdmin ? "Approve registrations and keep users, roles and settings in order."
+        : "Follow every project and the team's review performance.";
+
+    // Pipeline metric cards (DM / oversight) — they double as filters
+    var pipeline = new List<StatCardModel>
+    {
+        new() { Label = "Received", Value = (Model.Total - Model.Count(ProjectStatus.Draft)).ToString(), Icon = "inbox", Tone = "accent", Href = projectsUrl },
+        new() { Label = "Submitted", Value = Model.Count(ProjectStatus.Submitted).ToString(), Icon = "send", Tone = "warning", Href = projectsUrl + "?Status=Submitted" },
+        new() { Label = "Under review", Value = Model.Count(ProjectStatus.InReview).ToString(), Icon = "clock", Tone = "accent", Href = projectsUrl + "?Status=InReview" },
+        new() { Label = "Approved", Value = Model.Count(ProjectStatus.Approved).ToString(), Icon = "check-circle-2", Tone = "success", Href = projectsUrl + "?Status=Approved" },
+        new() { Label = "Returned", Value = Model.Count(ProjectStatus.Rejected).ToString(), Icon = "corner-up-left", Tone = "danger", Href = projectsUrl + "?Status=Rejected" },
+        new() { Label = "Archived", Value = Model.Count(ProjectStatus.Archived).ToString(), Icon = "archive", Tone = "grey", Href = projectsUrl + "?Status=Archived" }
+    };
+}
+
+<div class="page-header">
+    <div>
+        <div class="eyebrow">@Roles.Label(Me.Role) &middot; @DateTime.Now.ToString("dddd dd MMM")</div>
+        <h1 class="page-title">Welcome back, @firstName.</h1>
+        <p class="subtitle">@subtitle</p>
+    </div>
+    @if (isExternal)
+    {
+        <div class="page-actions"><a class="btn btn-primary" asp-controller="Projects" asp-action="Create"><i data-lucide="plus"></i> New Project</a></div>
+    }
+</div>
+
+@* ================= EXTERNAL COMPANY ================= *@
+@if (isExternal)
+{
+    if (Model.Returned.Any())
+    {
+        <div class="attention" style="border-color:var(--danger);background:var(--danger-tint)">
+            <span class="icon-tile tone-danger"><i data-lucide="corner-up-left"></i></span>
+            <div class="a-text"><strong style="color:var(--danger)">@Model.Returned.Count project(s) returned to you.</strong>
+                Read the reason, edit the project and resubmit it with revisions.</div>
+            <a class="btn btn-reject btn-sm" asp-controller="Projects" asp-action="Details" asp-route-id="@Model.Returned[0].Id">Open @Model.Returned[0].ReferenceNumber</a>
+        </div>
+    }
+
+    <div class="grid grid-4 stagger mb-3">
+        <partial name="_StatCard" model='new StatCardModel { Label = "Total", Value = Model.Total.ToString(), Icon = "folder-open", Tone = "accent", Href = projectsUrl }' />
+        <partial name="_StatCard" model='new StatCardModel { Label = "Under review", Value = (Model.Count(ProjectStatus.Submitted) + Model.Count(ProjectStatus.InReview)).ToString(), Icon = "clock", Tone = "warning", Hint = "Submitted or in review" }' />
+        <partial name="_StatCard" model='new StatCardModel { Label = "Approved", Value = (Model.Count(ProjectStatus.Approved) + Model.Count(ProjectStatus.Archived)).ToString(), Icon = "check-circle-2", Tone = "success" }' />
+        <partial name="_StatCard" model='new StatCardModel { Label = "Returned", Value = Model.Count(ProjectStatus.Rejected).ToString(), Icon = "corner-up-left", Tone = "danger", Hint = "Need your revisions", Href = projectsUrl + "?Status=Rejected" }' />
+    </div>
+
+    <div class="card">
+        <div class="card-head bordered"><span class="icon-tile"><i data-lucide="folder-open"></i></span><h2 class="card-title">My Projects</h2>
+            <a class="card-action small" asp-controller="Projects" asp-action="Index">View all</a></div>
+        @if (!Model.MyProjects.Any())
+        {
+            <div class="empty"><i data-lucide="folder-plus"></i><div class="empty-title">No projects yet — submit your first project</div>
+                <div class="empty-hint"><a asp-controller="Projects" asp-action="Create">Create a project</a> and submit it for review.</div></div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data stack-sm">
+                    <thead><tr><th>Number</th><th>Project</th><th>Status</th><th>Due</th><th>Updated</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var p in Model.MyProjects)
+                        {
+                            <tr>
+                                <td data-label="Number"><code>@p.ReferenceNumber</code></td>
+                                <td data-label="Project" class="cell-strong">@p.Title</td>
+                                <td data-label="Status"><partial name="_StatusBadge" model="p" /></td>
+                                <td data-label="Due" class="mono @(p.IsOverdue ? "overdue" : "")">@p.DueDate.ToString("dd MMM yyyy")</td>
+                                <td data-label="Updated" class="mono">@p.UpdatedAt.ToString("dd MMM yyyy")</td>
+                                <td class="actions"><a class="btn btn-secondary btn-sm" asp-controller="Projects" asp-action="Details" asp-route-id="@p.Id">Open</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+
+@* ================= REVIEWER ================= *@
+@if (isReviewer)
+{
+    var assigned = Model.MyProjects.Count;
+    var decided = Model.MyProjects.Count(p => Model.DecidedByMe.Contains(p.Id) || p.Status is ProjectStatus.Approved or ProjectStatus.Rejected);
+    var pending = Model.MyProjects.Count(p => p.Status == ProjectStatus.InReview && !Model.DecidedByMe.Contains(p.Id));
+    var overdue = Model.MyProjects.Count(p => p.IsOverdue && !Model.DecidedByMe.Contains(p.Id));
+    var donut = new List<ChartSlice>
+    {
+        new() { Label = "Decided", Value = decided, Tone = "success" },
+        new() { Label = "Pending", Value = pending, Tone = "warning" },
+        new() { Label = "Other", Value = Math.Max(0, assigned - decided - pending), Tone = "neutral" }
+    };
+
+    <div class="grid grid-main-rail">
+        <div class="card">
+            <div class="card-head bordered"><span class="icon-tile"><i data-lucide="inbox"></i></span><h2 class="card-title">My Assigned Projects</h2>
+                <span class="count-pill">@assigned</span>
+                <a class="card-action small" asp-controller="Reviews" asp-action="Index">Open review queue</a></div>
+            @if (!Model.MyProjects.Any())
+            {
+                <div class="empty"><i data-lucide="inbox"></i><div class="empty-title">No dockets assigned to you</div><div class="empty-hint">The Division Manager assigns projects to reviewers.</div></div>
+            }
+            @foreach (var p in Model.MyProjects)
+            {
+                var days = (p.DueDate.Date - DateTime.Today).Days;
+                <div class="queue-row">
+                    <code>@p.ReferenceNumber</code>
+                    <div class="q-main">
+                        <a class="q-title" asp-controller="Projects" asp-action="Details" asp-route-id="@p.Id">@p.Title</a>
+                        <div class="q-meta">@(p.Organization?.OrganizationName ?? "-") &middot;
+                            @if (p.Status != ProjectStatus.InReview) { <partial name="_StatusBadge" model="p" /> }
+                            else if (days < 0) { <span class="overdue">overdue by @(-days) day(s)</span> }
+                            else { <span>due in <span class="mono">@days</span> day(s)</span> }
+                        </div>
+                    </div>
+                    <div class="q-actions">
+                        @if (Model.DecidedByMe.Contains(p.Id))
+                        {
+                            var mine = p.Decisions.First(d => d.UserId == Me.Id && d.Level == DecisionLevel.Internal && d.Cycle == p.ReviewCycle);
+                            <span class="decided-chip tone-@(mine.Approved ? "success" : "danger")"><i data-lucide="@(mine.Approved ? "check" : "x")"></i> You @(mine.Approved ? "approved" : "rejected") internally</span>
+                        }
+                        else if (p.Status == ProjectStatus.InReview)
+                        {
+                            <a class="btn btn-primary btn-sm" asp-controller="Projects" asp-action="Details" asp-route-id="@p.Id">Review <i data-lucide="arrow-right"></i></a>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="stack">
+            <div class="card">
+                <div class="card-head"><span class="icon-tile"><i data-lucide="pie-chart"></i></span><h2 class="card-title">My Review Progress</h2></div>
+                <div class="card-body">
+                    <partial name="_Donut" model="donut" />
+                    <div class="mini-stats">
+                        <div class="mini-stat"><span class="mono">@assigned</span><span class="label">Assigned</span></div>
+                        <div class="mini-stat"><span class="mono">@decided</span><span class="label">Decided</span></div>
+                        <div class="mini-stat"><span class="mono">@pending</span><span class="label">Pending</span></div>
+                    </div>
+                    @if (overdue > 0)
+                    {
+                        <p class="small overdue mt-2 mb-0"><i data-lucide="alarm-clock" class="ico-16" style="vertical-align:-3px"></i> @overdue docket(s) past the feedback due date.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* ================= DIVISION MANAGER ================= *@
+@if (isDM)
+{
+    var reviewersForModal = ViewBag.Reviewers as List<User> ?? new List<User>();
+    if (Model.NeedsChoice.Any() || Model.AwaitingFinal.Any())
+    {
+        <div class="attention">
+            <span class="icon-tile tone-warning"><i data-lucide="bell-ring"></i></span>
+            <div class="a-text">
+                <strong>@Model.NeedsChoice.Count</strong> project(s) need your intake choice and
+                <strong>@Model.AwaitingFinal.Count</strong> await your final decision.
+            </div>
+            <a class="btn btn-secondary btn-sm" asp-controller="Reviews" asp-action="Index">Open Reviews</a>
+        </div>
+    }
+
+    <div class="grid grid-5 stagger mb-3" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+        @foreach (var c in pipeline) { <partial name="_StatCard" model="c" /> }
+    </div>
+
+    <div class="grid grid-main-rail">
+        <div class="stack">
+            <partial name="_NeedsChoiceQueue" model="Model.NeedsChoice" />
+            <partial name="_AwaitingFinalQueue" model="Model.AwaitingFinal" />
+        </div>
+        <div class="stack">
+            <partial name="_StaffPanel" model="Model.Staff" />
+            <div class="card">
+                <div class="card-head"><span class="icon-tile"><i data-lucide="bar-chart-3"></i></span><h2 class="card-title">Monthly submissions</h2></div>
+                <div class="card-body"><partial name="_BarChart" model="Model.Monthly" /></div>
+            </div>
+        </div>
+    </div>
+
+    <partial name="_AssignModal" model="reviewersForModal" />
+    <partial name="_DecisionModal" />
+}
+
+@* ================= SUPER REVIEWER / ADMIN (read-only oversight) ================= *@
+@if (isOversight)
+{
+    <div class="grid stagger mb-3" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+        @foreach (var c in pipeline) { <partial name="_StatCard" model="c" /> }
+    </div>
+
+    <div class="grid grid-main-rail">
+        <div class="stack">
+            @if (isAdmin)
+            {
+                <div class="card">
+                    <div class="card-head bordered"><span class="icon-tile tone-warning"><i data-lucide="user-plus"></i></span><h2 class="card-title">Pending Approvals</h2>
+                        <span class="count-pill tone-warning">@Model.PendingRegistrations.Count</span>
+                        <a class="card-action small" asp-controller="AppManagement" asp-action="Index" asp-route-tab="users">Manage users</a></div>
+                    @if (!Model.PendingRegistrations.Any())
+                    {
+                        <div class="empty"><i data-lucide="user-check"></i><div class="empty-title">No registrations waiting</div><div class="empty-hint">New company sign-ups appear here after they verify their email.</div></div>
+                    }
+                    @foreach (var u in Model.PendingRegistrations)
+                    {
+                        <div class="queue-row">
+                            <span class="avatar">@UiHelpers.Initials(u.FullName)</span>
+                            <div class="q-main"><div class="q-title">@u.OrganizationName</div><div class="q-meta">@u.FullName &middot; @u.Email &middot; <span class="mono">@UiHelpers.TimeAgo(u.CreatedAt)</span></div></div>
+                            <div class="q-actions">
+                                <button type="button" class="btn btn-reject btn-sm" data-modal-open="declineDialog" data-fill-id="@u.Id" data-fill-name="@u.OrganizationName">Decline</button>
+                                <form asp-controller="AppManagement" asp-action="ApproveRegistration" asp-route-id="@u.Id" method="post">
+                                    <button type="submit" class="btn btn-approve btn-sm"><i data-lucide="check"></i> Approve</button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="card">
+                <div class="card-head bordered"><span class="icon-tile"><i data-lucide="eye"></i></span><h2 class="card-title">Review queue (read-only)</h2>
+                    <span class="count-pill">@Model.InReview.Count</span></div>
+                @if (!Model.InReview.Any())
+                {
+                    <div class="empty"><i data-lucide="inbox"></i><div class="empty-title">Nothing in review</div><div class="empty-hint">Projects in technical review appear here.</div></div>
+                }
+                @foreach (var p in Model.InReview)
+                {
+                    <a class="list-row" asp-controller="Projects" asp-action="Details" asp-route-id="@p.Id">
+                        <code>@p.ReferenceNumber</code>
+                        <span class="lr-main"><span class="lr-title">@p.Title</span><span class="lr-sub">@(p.Organization?.OrganizationName ?? "-")</span></span>
+                        <partial name="_ReviewerChips" model="p" />
+                        <i data-lucide="arrow-right" class="ico-16"></i>
+                    </a>
+                }
+            </div>
+
+            <div class="card">
+                <div class="card-head bordered"><span class="icon-tile"><i data-lucide="history"></i></span><h2 class="card-title">Recent activity</h2>
+                    @if (isAdmin) { <a class="card-action small" asp-controller="Reports" asp-action="Activity">Audit log</a> }</div>
+                <partial name="_Timeline" model="Model.Recent" view-data='new ViewDataDictionary(ViewData) { ["ShowProject"] = true }' />
+            </div>
+        </div>
+
+        <div class="stack">
+            <partial name="_StaffPanel" model="Model.Staff" />
+            @if (isAdmin)
+            {
+                <div class="card">
+                    <div class="card-head"><span class="icon-tile tone-success"><i data-lucide="users"></i></span><h2 class="card-title">User Status</h2></div>
+                    <div class="card-body legend">
+                        <div class="legend-item tone-success"><span class="swatch"></span> Active <span class="mono">@Model.ActiveUsers</span></div>
+                        <div class="legend-item tone-warning"><span class="swatch"></span> Pending approval <span class="mono">@Model.PendingRegistrations.Count</span></div>
+                        <div class="legend-item tone-grey"><span class="swatch"></span> Disabled <span class="mono">@Model.DisabledUsers</span></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-head"><span class="icon-tile tone-purple"><i data-lucide="palette"></i></span><h2 class="card-title">Image &amp; Branding</h2></div>
+                    <div class="card-body quick-actions">
+                        <a class="btn btn-secondary" asp-controller="AppManagement" asp-action="Index" asp-route-tab="branding"><i data-lucide="image"></i> Landing &amp; sign-in images</a>
+                        <a class="btn btn-secondary" asp-controller="AppManagement" asp-action="Index" asp-route-tab="appearance"><i data-lucide="palette"></i> Colours &amp; logo</a>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="card">
+                    <div class="card-head"><span class="icon-tile"><i data-lucide="bar-chart-3"></i></span><h2 class="card-title">Monthly submissions</h2></div>
+                    <div class="card-body"><partial name="_BarChart" model="Model.Monthly" /></div>
+                </div>
+            }
+        </div>
+    </div>
+    if (isAdmin)
+    {
+        <partial name="_DeclineModal" />
+    }
+}
