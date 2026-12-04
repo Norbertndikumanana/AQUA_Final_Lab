@@ -1,0 +1,45 @@
+@inject SettingsService Settings
+@{
+    var authImage = Settings.Get("AuthImage");
+    var style = string.IsNullOrEmpty(authImage) ? "" : $"background-image:linear-gradient(rgba(4,21,37,.72),rgba(13,59,102,.72)),url('{authImage}');background-size:cover;background-position:center";
+}
+<aside class="auth-left" style="@style">
+    <span class="blob blob-1"></span><span class="blob blob-2"></span>
+    <a class="logo" asp-controller="Home" asp-action="Index">
+        <span class="logo-mark"><i data-lucide="droplets"></i></span>
+        <span class="logo-text">AQUA<small>@Settings.Get("BoardName", "Rwanda Water Board")</small></span>
+    </a>
+    <div class="auth-brand">
+        <div class="auth-eyebrow">@Settings.Get("BoardName", "Rwanda Water Board")</div>
+        <h1 class="display">AQUA<span>Project Submission Management</span></h1>
+        <p>One place to submit projects, follow their review and receive decisions.</p>
+        <ul class="auth-bullets">
+            <li><i data-lucide="send"></i> Submit projects with a ZIP package or link</li>
+            <li><i data-lucide="git-pull-request-arrow"></i> Clear review steps, every decision with a reason</li>
+            <li><i data-lucide="shield-check"></i> Secure documents and a full audit trail</li>
+        </ul>
+    </div>
+    <div class="security-note">
+        <i data-lucide="lock"></i>
+        <span>Official government platform. Passwords are stored encrypted; accounts lock after repeated failed sign-ins.</span>
+    </div>
+</aside>
+
+<dialog class="modal" id="helpDialog" aria-labelledby="helpTitle">
+    <div class="modal-head">
+        <span class="icon-tile"><i data-lucide="life-buoy"></i></span>
+        <h2 class="modal-title" id="helpTitle">Need help?</h2>
+    </div>
+    <div class="modal-body">
+        <p class="text-2">If you cannot sign in or forgot your password, contact support. An administrator can reset your password.</p>
+        <dl class="dl">
+            <dt>Email</dt><dd>@Settings.Get("SupportEmail", "support@aqua.local")</dd>
+            <dt>Phone</dt><dd class="mono">@Settings.Get("SupportPhone", "-")</dd>
+            @if (!string.IsNullOrEmpty(Settings.Get("SupportPhone2")))
+            {
+                <dt>Phone 2</dt><dd class="mono">@Settings.Get("SupportPhone2")</dd>
+            }
+        </dl>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn btn-primary" data-modal-close>Close</button></div>
+</dialog>
