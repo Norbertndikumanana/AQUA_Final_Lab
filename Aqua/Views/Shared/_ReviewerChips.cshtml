@@ -1,0 +1,27 @@
+@model Project
+@{
+    var list = Model.Reviewers.Where(r => r.Reviewer != null).Select(r => r.Reviewer!).ToList();
+}
+@if (Model.Mode == ReviewMode.Review)
+{
+    <span class="small text-2">Division Manager</span>
+}
+else if (!list.Any())
+{
+    <span class="small muted">—</span>
+}
+else
+{
+    <span class="av-stack" title="@string.Join(", ", list.Select(r => r.FullName))">
+        <span class="avatar sm">@UiHelpers.Initials(list[0].FullName)</span>
+        @if (list.Count > 1)
+        {
+            <span class="avatar sm">@UiHelpers.Initials(list[1].FullName)</span>
+            <span class="av-more">2 reviewers</span>
+        }
+        else
+        {
+            <span class="av-more">@list[0].FullName.Split(' ')[0]</span>
+        }
+    </span>
+}
