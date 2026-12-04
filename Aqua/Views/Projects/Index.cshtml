@@ -1,0 +1,150 @@
+@model ProjectFilterViewModel
+@inject CurrentUser Me
+@{
+    ViewData["Title"] = "Projects";
+    var isExternal = Me.Has(Permissions.SubmitProjects) && !Me.Has(Permissions.ViewAllProjects) && !Me.Has(Permissions.Review);
+    var internalView = !isExternal;
+
+    // Metric cards that filter the table (?Status=)
+    var cards = new List<(string Label, string Icon, string Tone, ProjectStatus? Status, int Count)>
+    {
+        ("All", "folder-open", "accent", null, Model.Total)
+    };
+    if (isExternal) cards.Add(("Draft", "file-pen", "neutral", ProjectStatus.Draft, Model.StatusCounts.GetValueOrDefault(ProjectStatus.Draft)));
+    cards.Add(("Submitted", "send", "warning", ProjectStatus.Submitted, Model.StatusCounts.GetValueOrDefault(ProjectStatus.Submitted)));
+    cards.Add(("In review", "clock", "accent", ProjectStatus.InReview, Model.StatusCounts.GetValueOrDefault(ProjectStatus.InReview)));
+    cards.Add(("Approved", "check-circle-2", "success", ProjectStatus.Approved, Model.StatusCounts.GetValueOrDefault(ProjectStatus.Approved)));
+    cards.Add((isExternal ? "Returned" : "Rejected", "corner-up-left", "danger", ProjectStatus.Rejected, Model.StatusCounts.GetValueOrDefault(ProjectStatus.Rejected)));
+    if (!isExternal) cards.Add(("Archived", "archive", "grey", ProjectStatus.Archived, Model.StatusCounts.GetValueOrDefault(ProjectStatus.Archived)));
+
+    var hasFilters = !string.IsNullOrWhiteSpace(Model.Search) || Model.Status.HasValue || Model.Category.HasValue || Model.OrganizationId.HasValue;
+    var canAssign = Me.Has(Permissions.AssignReviewer);
+}
+
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Project Track</div>
+        <h1 class="page-title">Projects</h1>
+        <p class="subtitle">@(isExternal ? "Every project your company has created." : "Every submitted project, who is reviewing it and where it stands.")</p>
+    </div>
+    @if (isExternal)
+    {
+        <div class="page-actions"><a class="btn btn-primary" asp-action="Create"><i data-lucide="plus"></i> New Project</a></div>
+    }
+</div>
+
+<div class="grid stagger mb-3" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    @foreach (var c in cards)
+    {
+        var active = Model.Status == c.Status;
+        <a class="metric-tile tone-@c.Tone @(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")"
+           asp-action="Index" asp-route-Status="@c.Status">
+            <div class="metric-top"><span class="metric-label">@c.Label</span><i data-lucide="@c.Icon"></i></div>
+            <div class="metric-value" data-count="@c.Count">@c.Count</div>
+        </a>
+    }
+</div>
+
+<div class="card">
+    <form asp-action="Index" method="get" class="table-tools">
+        <div class="field" style="flex:1;min-width:220px">
+            <label class="label" for="Search">Search</label>
+            <input asp-for="Search" class="input" placeholder="Title, number or company" />
+        </div>
+        <div class="field" style="min-width:150px">
+            <label class="label" for="Status">Status</label>
+            <select asp-for="Status" asp-items="Html.GetEnumSelectList<ProjectStatus>()" class="select"><option value="">All statuses</option></select>
+        </div>
+        <div class="field" style="min-width:150px">
+            <label class="label" for="Category">Category</label>
+            <select asp-for="Category" asp-items="Html.GetEnumSelectList<ProjectCategory>()" class="select"><option value="">All categories</option></select>
+        </div>
+        @if (Model.Organizations != null)
+        {
+            <div class="field" style="min-width:170px">
+                <label class="label" for="OrganizationId">Company</label>
+                <select asp-for="OrganizationId" asp-items="Model.Organizations" class="select"><option value="">All companies</option></select>
+            </div>
+        }
+        <div class="row" style="align-self:flex-end">
+            <button type="submit" class="btn btn-primary"><i data-lucide="search"></i> Apply</button>
+            @if (hasFilters) { <a asp-action="Index" class="btn btn-ghost">Clear</a> }
+        </div>
+    </form>
+
+    <div class="table-wrap">
+        <table class="data stack-sm" id="projectsTable" data-table>
+            <thead>
+                <tr>
+                    <th data-sort>Number</th>
+                    <th data-sort>Title</th>
+                    @if (internalView) { <th data-sort>Company</th> }
+                    <th data-sort>Category</th>
+                    @if (internalView) { <th>Reviewers</th> }
+                    <th data-sort>Status</th>
+                    <th data-sort>Due</th>
+                    <th data-sort>Updated</th>
+                    <th class="right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.Results)
+                {
+                    var flow = ProjectWorkflow.For(p, Me);
+                    <tr data-row>
+                        <td data-label="Number" data-value="@p.Id.ToString("D8")"><code>@p.ReferenceNumber</code></td>
+                        <td data-label="Title" class="cell-strong"><a asp-action="Details" asp-route-id="@p.Id" style="color:inherit">@p.Title</a></td>
+                        @if (internalView) { <td data-label="Company">@(p.Organization?.OrganizationName ?? "-")</td> }
+                        <td data-label="Category">@p.Category.DisplayName()</td>
+                        @if (internalView) { <td data-label="Reviewers"><partial name="_ReviewerChips" model="p" /></td> }
+                        <td data-label="Status" data-value="@((int)p.Status)"><partial name="_StatusBadge" model="p" /></td>
+                        <td data-label="Due" class="mono nowrap @(p.IsOverdue ? "overdue" : "")" data-value="@p.DueDate.ToString("yyyyMMdd")">@p.DueDate.ToString("dd MMM yyyy")</td>
+                        <td data-label="Updated" class="mono nowrap" data-value="@p.UpdatedAt.ToString("yyyyMMddHHmm")">@p.UpdatedAt.ToString("dd MMM yyyy")</td>
+                        <td class="actions">
+                            @if (flow.CanChooseIntake)
+                            {
+                                <form asp-action="ReviewPersonally" asp-route-id="@p.Id" method="post" style="display:inline"
+                                      data-confirm="Review @p.ReferenceNumber “@p.Title” personally?" data-confirm-title="Review personally" data-confirm-ok="Review personally" data-confirm-reversible>
+                                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                    <button type="submit" class="btn btn-secondary btn-sm">Review</button>
+                                </form>
+                            }
+                            @if (flow.CanChooseIntake && flow.CanAssign)
+                            {
+                                <button type="button" class="btn btn-assign btn-sm" data-modal-open="assignDialog" data-fill-id="@p.Id" data-fill-ref="@p.ReferenceNumber"
+                                        data-current="@string.Join(",", p.Reviewers.Select(r => r.ReviewerId))">Assign</button>
+                            }
+                            <a class="btn btn-ghost btn-sm btn-icon" asp-action="Details" asp-route-id="@p.Id" title="Open" aria-label="Open @p.ReferenceNumber"><i data-lucide="eye" class="ico-16"></i></a>
+                            @if (flow.CanEdit)
+                            {
+                                <a class="btn btn-ghost btn-sm btn-icon" asp-action="Edit" asp-route-id="@p.Id" title="Edit" aria-label="Edit @p.ReferenceNumber"><i data-lucide="pencil" class="ico-16"></i></a>
+                            }
+                        </td>
+                    </tr>
+                }
+                <tr data-empty hidden>
+                    <td colspan="9">
+                        <div class="empty">
+                            <i data-lucide="folder-search"></i>
+                            @if (isExternal && Model.Total == 0)
+                            {
+                                <div class="empty-title">No projects yet — submit your first project</div>
+                                <div class="empty-hint"><a asp-action="Create">Create a new project</a> to get started.</div>
+                            }
+                            else
+                            {
+                                <div class="empty-title">No projects match</div>
+                                <div class="empty-hint">Clear the filters or pick another card above.</div>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (canAssign)
+{
+    <partial name="_AssignModal" model="Model.Reviewers" />
+}
