@@ -1,0 +1,39 @@
+@model List<ChartSlice>
+@{
+    // Simple hand-drawn SVG bar chart
+    const int width = 600, height = 220, top = 20, bottom = 30, left = 10;
+    var max = Math.Max(1, Model.Count == 0 ? 1 : Model.Max(s => s.Value));
+    var slot = Model.Count == 0 ? width : (width - left * 2) / (double)Model.Count;
+    var barWidth = Math.Min(54, slot * .55);
+    var plotHeight = height - top - bottom;
+}
+@if (Model.Sum(s => s.Value) == 0)
+{
+    <div class="empty">
+        <i data-lucide="bar-chart-3"></i>
+        <div class="empty-title">No submissions yet</div>
+        <div class="empty-hint">Bars appear here as projects are submitted.</div>
+    </div>
+}
+else
+{
+    <svg class="chart" viewBox="0 0 @width @height" role="img" aria-label="Bar chart">
+        @for (var g = 0; g <= 4; g++)
+        {
+            var y = top + plotHeight * g / 4.0;
+            <line class="grid-line" x1="0" x2="@width" y1="@y.ToString("0.#")" y2="@y.ToString("0.#")" />
+        }
+        @for (var i = 0; i < Model.Count; i++)
+        {
+            var s = Model[i];
+            var h = plotHeight * s.Value / (double)max;
+            var x = left + slot * i + (slot - barWidth) / 2;
+            var y = top + plotHeight - h;
+            <rect class="bar" x="@x.ToString("0.#")" y="@y.ToString("0.#")" width="@barWidth.ToString("0.#")" height="@Math.Max(h, 2).ToString("0.#")" rx="5">
+                <title>@s.Label: @s.Value</title>
+            </rect>
+            @:<text class="bar-value" x="@((x + barWidth / 2).ToString("0.#"))" y="@((y - 6).ToString("0.#"))" text-anchor="middle">@s.Value</text>
+            @:<text class="bar-label" x="@((x + barWidth / 2).ToString("0.#"))" y="@(height - 8)" text-anchor="middle">@s.Label</text>
+        }
+    </svg>
+}
