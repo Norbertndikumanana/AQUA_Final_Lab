@@ -1,0 +1,12 @@
+@model AppManagementViewModel
+<form asp-action="SaveSettings" method="post" class="card" data-dirty-watch>
+    <input type="hidden" name="tab" value="support" />
+    <div class="card-head"><span class="icon-tile tone-info"><i data-lucide="life-buoy"></i></span><h2 class="card-title">Support contacts</h2>
+        <span class="card-action small muted">Shown in the “Need help?” window on Sign in and Register</span></div>
+    <div class="card-body form-grid">
+        <div class="field full"><label class="label" for="SupportEmail">Support email</label><input id="SupportEmail" name="settings[SupportEmail]" type="email" class="input" value="@Model.S("SupportEmail")" /></div>
+        <div class="field"><label class="label" for="SupportPhone">Phone</label><input id="SupportPhone" name="settings[SupportPhone]" class="input mono" value="@Model.S("SupportPhone")" /></div>
+        <div class="field"><label class="label" for="SupportPhone2">Second phone (optional)</label><input id="SupportPhone2" name="settings[SupportPhone2]" class="input mono" value="@Model.S("SupportPhone2")" /></div>
+    </div>
+    <div class="save-bar"><span class="unsaved">Unsaved changes</span><button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save support contacts</button></div>
+</form>
